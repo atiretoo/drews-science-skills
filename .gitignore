@@ -1,0 +1,19 @@
+# Generated outputs & caches
+*.html
+/_output/
+/_site/
+/.quarto/
+_freeze/
+*_files/
+
+# Python / R environments
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+renv/library/
+
+# Worktrees & OS noise
+.worktrees/
+.DS_Store
+Thumbs.db
