@@ -1,0 +1,108 @@
+# model_doc.yaml: machine-verifiable core of the model documentation (Option C+).
+# Instantiate: copy to the project root and replace every "<...>" placeholder.
+# Rules:
+#   - Numeric values are NOT stored here. Parameter values live in scenario-config.yaml and
+#     provenance/parameters.yaml. This file holds structure, units, roles, and caveats only.
+#   - Every symbol needs a registry key (Standard 05). Units are mandatory; use [-] when dimensionless.
+#   - Narrative rationale belongs in .qmd prose. Structured inventories belong here.
+#   - schedule_order is required for discrete-time-stochastic and hybrid models. Leave it [] for continuous-ode.
+#   - The atlas (diagram-atlas.qmd) reads this file. Each submodel with extract_narrative: true needs
+#     a docstring "Narrative" block in the function named by code_ref.
+#
+# The example below is a two-compartment elimination model with one input. It is illustrative only.
+#   dx_1/dt = u_1 - k_1 * x_1        (x_1 depot [mg], u_1 input [mg/d])
+#   dx_2/dt = k_1 * x_1 - k_2 * x_2  (x_2 central [mg])
+
+model_id: "<model-id>"                    # stable identifier, lowercase-kebab
+version: "0.1.0"                          # must equal [project] version in pyproject.toml (Standard 04 AC-04.10)
+model_family: "continuous-ode"            # continuous-ode | discrete-time-stochastic | hybrid
+
+equilibrium_regime:                       # Standard 02 AC-02.7; declare before any analysis
+  type: "fixed_point"                     # fixed_point | periodic_orbit | stochastic_stationary | stochastic_transient | none_transient_only
+  period: null                            # periodic_orbit only: {value: <number>, units: "<unit>"}
+  forcing: null                           # periodic_orbit only: autonomous | T-periodic
+
+context_of_use:
+  question: "<one-sentence question the model answers>"
+  decision_or_inference: "<decision or inference supported>"
+  population_or_regime: "<population, dose range, or parameter regime, with units>"
+  risk_tier: 1                            # 1 exploratory | 2 internal claim | 3 decision-relevant or translational (Standard 01 §3.1)
+  quantities_of_interest:
+    - id: "qoi_1"
+      description: "<QoI>"
+      units: "<units>"
+      acceptable_error: {value: null, units: "<units>"}
+  out_of_scope_uses:
+    - "<use this model does not support>"
+
+states:                                   # one entry per state variable in src/
+  - symbol: "x_1"
+    description: "depot amount"
+    units: "mg"
+    domain: {min: 0.0, max: null}         # non-negative states; no hidden clamps (Standard 02 AC-02.2)
+    src_ref: "src/<package>/<module>.py:STATE_INDEX_0"
+  - symbol: "x_2"
+    description: "central amount"
+    units: "mg"
+    domain: {min: 0.0, max: null}
+    src_ref: "src/<package>/<module>.py:STATE_INDEX_1"
+
+inputs:                                   # forcings, controls, and exogenous drivers
+  - symbol: "u_1"
+    description: "input rate"
+    units: "mg/d"
+    kind: "forcing"                       # forcing | control | exogenous
+    driver_submodel: "driver_u1"          # must name a submodels entry with boundary_role: driver
+
+parameters:                               # descriptions and units only; values live in scenario-config.yaml
+  - symbol: "k_1"
+    description: "first-order transfer rate"
+    units: "d^-1"
+    provenance_ref: "provenance/parameters.yaml#k_1"
+  - symbol: "k_2"
+    description: "first-order elimination rate"
+    units: "d^-1"
+    provenance_ref: "provenance/parameters.yaml#k_2"
+
+schedule_order: []                        # continuous-ode: keep empty.
+# Discrete-time-stochastic example (one entry per step, in execution order):
+#   - step: 1
+#     action: "draw environmental noise"
+#     submodel: "<submodels id>"
+#     updates: ["<state symbol>"]
+#     rng_stream: "replicate child stream (Standard 02 AC-02.20)"
+
+submodels:                                # boundary functions. Narrative is extracted from each one with extract_narrative: true
+  - id: "driver_u1"
+    description: "input schedule"
+    boundary_role: "driver"               # driver | ode_rhs | step_kernel
+    code_ref: "src/<package>/drivers.py::<driver_function>"
+    extract_narrative: true
+    equations: []
+  - id: "rhs_compartments"
+    description: "right-hand side of the two-compartment ODE"
+    boundary_role: "ode_rhs"
+    code_ref: "src/<package>/rhs.py::<rhs_function>"
+    extract_narrative: true
+    equations:
+      - '\dot{x}_1 = u_1 - k_1 x_1'
+      - '\dot{x}_2 = k_1 x_1 - k_2 x_2'
+  # Discrete-time or stochastic example for boundary_role: step_kernel
+  #   - id: "kernel_step"
+  #     description: "one-step-ahead transition"
+  #     boundary_role: "step_kernel"
+  #     code_ref: "src/<package>/kernel.py::<step_function>"
+  #     extract_narrative: true
+  #     equations: []
+
+caveats:                                  # Warning Placard (NASA-STD-7009B style); copied into the TRACE model card
+  valid_domain:
+    - "<state, parameter, or input, with its bounds in units>"
+  unverified_parameters: []               # symbols with provenance status unverified_local or assumed
+  scope_language:                         # Standard 02 AC-02.30; never "globally unique" without a proof
+    - "no multistability observed across N = <int> starts and continuation over [<a>, <b>] (<units>)"
+  extrapolation_policy: "error"           # error | clamp_with_flag (Standard 02 AC-02.3)
+  known_limitations:
+    - "<limitation>"
+  not_validated_for:
+    - "<use with no held-out validation>"
