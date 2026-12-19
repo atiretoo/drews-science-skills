@@ -1,0 +1,229 @@
+---
+title: "<Model name>: Diagram and Equation Atlas"
+subtitle: "Version <X.Y.Z>, generated from model_doc.yaml"
+format:
+  html:
+    embed-resources: true
+    mermaid-format: svg
+    mermaid:
+      theme: neutral
+    toc: true
+    toc-depth: 2
+execute:
+  freeze: false
+  echo: false
+  warning: false
+jupyter: python3
+---
+
+This atlas is rendered from `model_doc.yaml`. Do not type state names, units, or parameter values into this file. The tables and the narrative are generated. Each Mermaid page is hand-drawn, so a coverage check fails the render if a state or input symbol is missing from every page.
+
+Render with `quarto render diagram-atlas.qmd --to html`. The rendered HTML is not committed (Standard 04 AC-04.28). The project environment needs `pyyaml`.
+
+```{python}
+#| label: setup
+#| include: false
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import yaml
+
+
+def find_root(start):
+    for candidate in [start, *start.parents]:
+        if (candidate / "pyproject.toml").exists():
+            return candidate
+    raise FileNotFoundError("pyproject.toml not found above the atlas directory")
+
+
+ROOT = find_root(Path.cwd())
+ATLAS_FILE = Path("diagram-atlas.qmd")
+DOC = yaml.safe_load((ROOT / "model_doc.yaml").read_text(encoding="utf-8"))
+
+
+def md_table(headers, rows):
+    lines = ["| " + " | ".join(headers) + " |",
+             "| " + " | ".join("---" for _ in headers) + " |"]
+    for row in rows:
+        lines.append("| " + " | ".join(str(cell).replace("|", "\\|") for cell in row) + " |")
+    return "\n".join(lines)
+```
+
+## Page 1: System overview
+
+```{mermaid}
+%%{init: {"theme": "neutral", "flowchart": {"htmlLabels": true, "wrappingWidth": 600}}}%%
+flowchart LR
+  u1["u_1: input rate [mg/d]"] -->|"drives"| x1["x_1: depot [mg]"]
+  x1 -->|"transfer k_1 x_1 [mg/d]"| x2["x_2: central [mg]"]
+  x2 -->|"elimination k_2 x_2 [mg/d]"| OUT["out of model"]
+```
+
+## Page 2: Compartment x_1
+
+```{mermaid}
+%%{init: {"theme": "neutral", "flowchart": {"htmlLabels": true, "wrappingWidth": 600}}}%%
+flowchart LR
+  subgraph DRV["Drivers"]
+    u1["u_1: input rate [mg/d]"]
+  end
+  subgraph CMP1["Compartment 1"]
+    x1["x_1: depot [mg]"]
+  end
+  subgraph NXT["Downstream"]
+    x2["x_2: central [mg]"]
+  end
+  u1 -->|"inflow u_1 [mg/d]"| x1
+  x1 -->|"outflow k_1 x_1 [mg/d]"| x2
+```
+
+## Page 3: Compartment x_2
+
+```{mermaid}
+%%{init: {"theme": "neutral", "flowchart": {"htmlLabels": true, "wrappingWidth": 600}}}%%
+flowchart LR
+  subgraph UP["Upstream"]
+    x1["x_1: depot [mg]"]
+  end
+  subgraph CMP2["Compartment 2"]
+    x2["x_2: central [mg]"]
+  end
+  subgraph SNK["Sinks"]
+    OUT["out of model"]
+  end
+  x1 -->|"inflow k_1 x_1 [mg/d]"| x2
+  x2 -->|"outflow k_2 x_2 [mg/d]"| OUT
+```
+
+## Symbol tables (generated)
+
+```{python}
+#| label: tbl-states
+#| output: asis
+print(f"**State count: {len(DOC['states'])}** (compare with the state vector in `src/` at the frozen tag)\n")
+print(md_table(
+    ["Symbol", "Description", "Units", "Domain (min, max)", "Code reference"],
+    [(s["symbol"], s["description"], s["units"],
+      f"{s['domain']['min']}, {s['domain']['max']}", s["src_ref"]) for s in DOC["states"]],
+))
+```
+
+```{python}
+#| label: tbl-inputs
+#| output: asis
+print(md_table(
+    ["Symbol", "Description", "Units", "Kind", "Driver submodel"],
+    [(i["symbol"], i["description"], i["units"], i["kind"], i["driver_submodel"]) for i in DOC["inputs"]],
+))
+```
+
+```{python}
+#| label: tbl-parameters
+#| output: asis
+print("Parameter values are not shown here. They come from `scenario-config.yaml` and the provenance ledger.\n")
+print(md_table(
+    ["Symbol", "Description", "Units", "Provenance reference"],
+    [(p["symbol"], p["description"], p["units"], p["provenance_ref"]) for p in DOC["parameters"]],
+))
+```
+
+```{python}
+#| label: tbl-schedule
+#| output: asis
+if DOC["schedule_order"]:
+    print(md_table(
+        ["Step", "Action", "Submodel", "Updates", "RNG stream"],
+        [(s["step"], s["action"], s["submodel"], ", ".join(s["updates"]), s["rng_stream"])
+         for s in DOC["schedule_order"]],
+    ))
+else:
+    print("No schedule: `schedule_order` is empty (continuous-ode model).")
+```
+
+```{python}
+#| label: tbl-submodels
+#| output: asis
+print(md_table(
+    ["ID", "Boundary role", "Code reference", "Narrative extracted"],
+    [(s["id"], s["boundary_role"], s["code_ref"], s["extract_narrative"]) for s in DOC["submodels"]],
+))
+```
+
+## Equations (generated)
+
+```{python}
+#| label: equations
+#| output: asis
+for sub in DOC["submodels"]:
+    if sub.get("equations"):
+        print(f"**{sub['id']}**\n")
+        for eq in sub["equations"]:
+            print(f"$$ {eq} $$\n")
+```
+
+## Narrative from `src/` (generated)
+
+```{python}
+#| label: narrative
+#| output: asis
+# Output contract for scripts/extract_model_narrative.py:
+#   stdout is a JSON list of {"id", "code_ref", "boundary_role", "narrative"},
+#   where "narrative" is Markdown taken from the docstring "Narrative" block of the function in code_ref.
+EXTRACTOR = ROOT / "scripts" / "extract_model_narrative.py"
+if not EXTRACTOR.exists():
+    print("> **Narrative unavailable.** `scripts/extract_model_narrative.py` is missing. Add it before publishing.\n")
+    NARRATIVE = []
+else:
+    proc = subprocess.run(
+        [sys.executable, str(EXTRACTOR), "--model-doc", str(ROOT / "model_doc.yaml")],
+        capture_output=True, text=True, encoding="utf-8", cwd=ROOT, check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"extract_model_narrative.py failed:\n{proc.stderr}")
+    NARRATIVE = json.loads(proc.stdout)
+    expected = {s["id"] for s in DOC["submodels"] if s["extract_narrative"]}
+    missing = expected - {block["id"] for block in NARRATIVE}
+    if missing:
+        raise RuntimeError(f"No narrative returned for submodels: {sorted(missing)}")
+    for block in NARRATIVE:
+        print(f"### {block['id']} ({block['boundary_role']})\n")
+        print(f"`{block['code_ref']}`\n")
+        print(block["narrative"].strip() + "\n")
+```
+
+## Warning placard (generated)
+
+```{python}
+#| label: caveats
+#| output: asis
+cav = DOC["caveats"]
+print("**Valid domain**\n")
+for item in cav["valid_domain"]:
+    print(f"- {item}")
+unverified = ", ".join(f"`{s}`" for s in cav["unverified_parameters"]) or "none"
+print(f"\n**Unverified or assumed parameters:** {unverified}\n")
+print(f"**Extrapolation policy:** `{cav['extrapolation_policy']}`\n")
+print("**Scope language**\n")
+for item in cav["scope_language"]:
+    print(f"- {item}")
+```
+
+## Symbol coverage check
+
+```{python}
+#| label: symbol-coverage
+FENCE = "`" * 3
+mermaid_block = re.compile(re.escape(FENCE) + r"\{mermaid\}(.*?)" + re.escape(FENCE), flags=re.S)
+mermaid_src = "\n".join(mermaid_block.findall(ATLAS_FILE.read_text(encoding="utf-8")))
+symbols = [s["symbol"] for s in DOC["states"]] + [i["symbol"] for i in DOC["inputs"]]
+missing = [
+    sym for sym in symbols
+    if not re.search(rf"(?<![A-Za-z0-9_]){re.escape(sym)}(?![A-Za-z0-9_])", mermaid_src)
+]
+if missing:
+    raise RuntimeError(f"Symbols absent from every Mermaid page: {missing}")
+print(f"Symbol coverage OK: {len(symbols)} states and inputs appear on the Mermaid pages.")
+```

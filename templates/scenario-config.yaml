@@ -1,0 +1,71 @@
+# scenario-config.yaml: one modeling scenario per file.
+# Instantiate: copy to scenarios/<scenario_id>.yaml and replace every "<...>" placeholder.
+# Conventions:
+#   - Values in this file are inputs. Prose and tables are generated from it, not typed by hand.
+#   - SHA-256 digests are over the exact stored bytes of each data file (Standard 03 AC-03.12).
+#     The scenario file's own digest, recorded in the freeze manifest, is over LF-normalized bytes (Standard 04 AC-04.1).
+#   - Mode 2 scenarios are frozen. Editing one after its freeze is a new version (Standard 04 AC-04.5).
+
+scenario_id: "<scenario_id>"              # unique within the repository, lowercase-kebab
+model_version: "0.1.0"                    # must equal [project] version in pyproject.toml
+mode: 1                                   # 1 = exploratory construction, 2 = confirmatory (requires freeze)
+result_label: "exploratory"               # exploratory | exploratory-remediation | confirmatory-stage1 | confirmatory-fresh-data
+freeze_tag: null                          # for example "v0.1.0" when mode is 2; null in mode 1
+rng_seed: 12345                           # root seed; child streams via numpy.random.SeedSequence(rng_seed).spawn(n_replicates)
+
+compute_budget:
+  n_replicates: 1000                      # [-] Monte Carlo replicates R (Standard 02 AC-02.22)
+  horizon: {value: 365.0, units: "d"}     # simulation horizon
+  solver: "<solver name and version>"     # pin the version through uv.lock
+  rtol: 1.0e-8                            # [-] relative tolerance; sweep at fixed horizon (Standard 02 AC-02.4)
+  atol: {value: 1.0e-10, units: "<state units>"}  # per-state absolute tolerance, in the state's own units
+  max_wall_time: {value: 600, units: "s"} # runner aborts above this budget
+
+inputs:
+  - dataset_id: "<ds_cal_01>"             # must match an entry in the dataset ledger (Standard 03 AC-03.17)
+    path: "data/processed/<file>.csv"     # repo-relative; never under data/private/ in tracked files
+    sha256: "<64 lowercase hex digits>"   # SHA-256 of the exact stored bytes
+    role: "calibration"                   # calibration | held_out_validation | prior
+    columns:                              # units for every column (Standard 03 AC-03.16)
+      time: "d"
+      response: "<units>"
+  - dataset_id: "<ds_val_01>"
+    path: "data/processed/<file>.csv"
+    sha256: "<64 lowercase hex digits>"
+    role: "held_out_validation"           # ledger role is "validation"; never used for calibration
+    columns:
+      time: "d"
+      response: "<units>"
+
+parameters:
+  # Key must exist in the symbol registry (Standard 03 §3.5). Value is in `units`.
+  # distribution.family: fixed | lognormal | normal | uniform
+  #   lognormal and normal take cv [-]; uniform takes low and high in `units`.
+  k_1:
+    value: 0.0                            # placeholder; replace with the sourced value
+    units: "d^-1"                         # never blank; use [-] when dimensionless
+    distribution: {family: "fixed"}
+    provenance:
+      citation: "<AuthorYear>"            # reference key that resolves in references/
+      doi_or_pmid: "<DOI or PMID>"        # must resolve when status is verified
+      status: "unverified_local"          # verified | unverified_local | calibrated | assumed
+      errata_note: "none found"           # "none found" when the errata audit is clean
+  k_2:
+    value: 0.0                            # placeholder; replace with the fitted value
+    units: "d^-1"
+    distribution: {family: "lognormal", cv: 0.25}
+    provenance:
+      citation: "<fit description>"
+      doi_or_pmid: null                   # not required for calibrated entries (Standard 03 §4.2)
+      status: "calibrated"
+      errata_note: "none found"
+      calibration_dataset_ids: ["<ds_cal_01>"]   # required when status is calibrated; role must be calibration
+
+outputs:
+  - name: "<qoi_table>"
+    path: "results/<freeze_tag_or_scratch>/<qoi_table>.csv"  # written by the runner only (Standard 04 AC-04.6)
+    sha256: null                          # filled by the runner after writing; never hand-edited
+    label: "exploratory"                  # exactly one label per file (Standard 01 AC-01.2)
+    columns:                              # units for every column (Standard 03 AC-03.8)
+      time: "d"
+      "<qoi>": "<units>"
