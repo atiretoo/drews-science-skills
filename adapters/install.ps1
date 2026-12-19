@@ -39,7 +39,7 @@ $CoreSkills = Join-Path $RepoRoot 'skills'
 $AntigravityPlugin = Join-Path (Join-Path $AdapterDir 'antigravity') 'plugin.json'
 
 switch ($Target) {
-    'antigravity' { $DefaultDest = Join-Path $HomeDir '.gemini\config\drews-science-skills' }
+    'antigravity' { $DefaultDest = Join-Path $HomeDir '.gemini\config\plugins\drews-science-skills' }
     'claude-code' { $DefaultDest = Join-Path $HomeDir '.claude' }
     'opencode'    { $DefaultDest = Join-Path $HomeDir '.config\opencode' }
     default       { $DefaultDest = $null }

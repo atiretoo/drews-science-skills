@@ -10,7 +10,7 @@ Wires drews-science-skills into Antigravity as a plugin. Core content is linked 
 | `skills/` | repository `skills/` |
 | `plugin.json` | `adapters/antigravity/plugin.json` |
 
-Default destination: `~/.gemini/config/drews-science-skills` (on Windows, `%USERPROFILE%\.gemini\config\drews-science-skills`). Pass `-Dest` (PowerShell) or `--dest` (bash) to change it. Check that this matches the location your Antigravity build loads rules and plugins from.
+Default destination: `~/.gemini/config/plugins/drews-science-skills` (on Windows, `%USERPROFILE%\.gemini\config\plugins\drews-science-skills`). Pass `-Dest` (PowerShell) or `--dest` (bash) to change it. Check that this matches the location your Antigravity build loads rules and plugins from.
 
 ## Setup
 

@@ -48,7 +48,7 @@ CORE_SKILLS="$REPO_ROOT/skills"
 ANTIGRAVITY_PLUGIN="$SCRIPT_DIR/antigravity/plugin.json"
 
 case "$TARGET" in
-  antigravity) default_dest="$HOME/.gemini/config/drews-science-skills" ;;
+  antigravity) default_dest="$HOME/.gemini/config/plugins/drews-science-skills" ;;
   claude-code) default_dest="$HOME/.claude" ;;
   opencode) default_dest="${XDG_CONFIG_HOME:-$HOME/.config}/opencode" ;;
   project) default_dest="" ;;

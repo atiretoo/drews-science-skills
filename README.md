@@ -84,7 +84,7 @@ bash adapters/install.sh --target claude-code
 
 | Target | What it wires | Default destination |
 | --- | --- | --- |
-| `antigravity` | `rules/AGENTS.md`, `skills/`, `plugin.json` | `~/.gemini/config/drews-science-skills` |
+| `antigravity` | `rules/AGENTS.md`, `skills/`, `plugin.json` | `~/.gemini/config/plugins/drews-science-skills` |
 | `claude-code` | one link per skill | `~/.claude` (skills go to `skills/`) |
 | `opencode` | `AGENTS.md` and one link per skill | `~/.config/opencode` |
 | `project` | `.agents/drews-science-skills/AGENTS.md` and one link per skill | none; pass `-Dest` / `--dest` |
