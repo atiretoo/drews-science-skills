@@ -43,15 +43,15 @@ Items marked "planned" are not yet in the repository. Until they exist, follow t
 
 | Task | Read |
 | --- | --- |
-| Frame a question, define Context of Use, choose Mode 1 or 2 | `standards/01-modeling-lifecycle.md` (planned, Phase 3B/4) |
-| Verification checks, dynamical analysis, sensitivity tiers, stochastic checks | `standards/02-verification-sensitivity-and-dynamical-analysis.md` (planned, Phase 3B/4) |
-| Parameter provenance, errata audit, calibration vs. validation | `standards/03-parameter-provenance-and-calibration.md` (planned, Phase 3B/4) |
-| Freezes, seeds, versioning, tags, runners, worktrees | `standards/04-reproducibility-and-versioning.md` (planned, Phase 3B/4) |
-| Symbol registry, Mermaid atlases, model docs, Quarto hygiene | `standards/05-model-documentation-atlases-and-symbols.md` (planned, Phase 3B/4) |
-| Cross-model interface contracts | `standards/06-cross-model-interfaces.md` (planned, Phase 3B/4) |
-| Manuscripts, prose numbers, citations | `standards/07-academic-writing-and-manuscripts.md` (planned, Phase 3B/4) |
-| Why a choice was made | `decisions/` (MADR records, planned, Phase 3B/4) |
-| Step-by-step runbooks | `skills/<name>/SKILL.md` (planned, Phase 3B/4) |
-| Starter files: project AGENTS.md, scenario YAML, preregistration, model card, atlas, interface contract, manuscript checklist | `templates/` (planned, Phase 3B/4) |
+| Frame a question, define Context of Use, choose Mode 1 or 2 | `standards/01-modeling-lifecycle.md` |
+| Verification checks, dynamical analysis, sensitivity tiers, stochastic checks | `standards/02-verification-sensitivity-and-dynamical-analysis.md` |
+| Parameter provenance, errata audit, calibration vs. validation | `standards/03-parameter-provenance-and-calibration.md` |
+| Freezes, seeds, versioning, tags, runners, worktrees | `standards/04-reproducibility-and-versioning.md` |
+| Symbol registry, Mermaid atlases, model docs, Quarto hygiene | `standards/05-model-documentation-atlases-and-symbols.md` (planned, Phase 3B) |
+| Cross-model interface contracts | `standards/06-cross-model-interfaces.md` (planned, Phase 3B) |
+| Manuscripts, prose numbers, citations | `standards/07-academic-writing-and-manuscripts.md` (planned, Phase 3B) |
+| Why a choice was made | `decisions/` (MADR records: `0000`–`0005` Accepted, `0006` Proposed) |
+| Step-by-step runbooks | `skills/<name>/SKILL.md` (planned, Phase 4) |
+| Starter files: project AGENTS.md, scenario YAML, preregistration, model card, atlas, interface contract, manuscript checklist | `templates/` (planned, Phase 4) |
 | Domain tools: tellurium, pkpd-modeling, sympy, uncertainty-and-units | Not in this repo. Load on demand from a user-level skill set; see `adapters/`. |
-| Background evidence for this design | `research/01-project-lessons-synthesis.md`, `research/02-external-standards-and-gap-analysis.md` |
+| Background evidence & ODD-vs-Model-Card research | `research/01-project-lessons-synthesis.md`, `research/02-external-standards-and-gap-analysis.md`, `research/03-human-vs-machine-model-documentation.md` |
