@@ -69,3 +69,63 @@ Consider a **stochastic discrete-time Ricker population model with demographic &
 1. **Tier 1 (Every model release):** A **1-page TRACE Model Card** (human executive summary + COU + Warning Placard + V&V summary).
 2. **Tier 2 (Every minor release):** A **machine-verifiable `model_doc.yaml` / symbol registry** + **Quarto Diagram & Equation Atlas** (`flowchart LR` Mermaid + programmatic parameter/state tables + explicit **Process Overview & Scheduling** block for discrete-time/stochastic models, or **Grouped ODE Equations** for continuous-time models).
 3. **Tier 3 (Optional for complex IBMs / multi-scale stochastic models or journal supplements):** Full **ODD Supplement** generated from the same YAML + narrative blocks, with explicit `src/` function pointers per Grimm et al. (2020).
+
+## 6. Addendum: Boundary-Function Narrative Extraction (Option C+)
+
+**Date:** 2026-12-19. **Adopted in:** `decisions/0006-model-documentation-human-vs-machine-readability.md` (Option C+). **Normative requirements:** `standards/05-model-documentation-atlases-and-symbols.md` §4.2.
+
+### 6.1 Residual gap in Option C
+
+Option C (§5) renders the registry, tables, and atlases from YAML, which removes hand-typed numbers. The mechanistic narrative (what the drivers do, how the equations couple, and in what order a discrete-time step draws its random variates) is still written by hand in Quarto. That text is exposed to the same drift that Phase 1 documented for numbers, now at the level of mechanism. Grimm et al. (2020), as summarized in §2.A, recommended linking ODD subsections to source-code functions for this reason. Option C did not specify how.
+
+### 6.2 Proposal
+
+Pull the narrative for a model's **boundary functions** from the source at render time:
+
+- **Python:** read the function's docstring with the standard `ast` module (`ast.get_docstring` on the tagged `FunctionDef`). A tag line `model_role: <role>` in the docstring marks the function for extraction.
+- **R:** read the tagged roxygen2 block (`#'`) immediately above the function. The tag `@modelRole <role>` marks it. Custom roxygen2 tags must be registered with the package's roxygen configuration. Confirm the mechanism against the installed roxygen2 version before adoption, so that the build does not emit unknown-tag warnings.
+
+The extracted text fills the Tier 2 submodel narrative slot in the YAML. The YAML `code_ref` (path and symbol) and the source docstring together define the narrative, so a code change and its narrative change arrive in the same commit.
+
+### 6.3 Why these three roles
+
+Each role matches a place where the conceptual model is defined, and where update order or equation structure matters for replication:
+
+| Role | Covers | ODD element it feeds | Why it is narrative-worthy |
+| :--- | :--- | :--- | :--- |
+| `driver` | An external input or forcing schedule (for example a meal, dosing, or circadian schedule) | Input data; Process overview and scheduling | The schedule is the input a reader must reproduce. Discrete steps (for example tablet strengths) belong here. |
+| `ode_rhs` | The right-hand side `f(t, x, θ)` of a continuous-time system | Submodels (grouped equations) | The equations and their couplings are the mechanism. Equations alone do not show the intent. |
+| `step_kernel` | The one-step-ahead transition of a discrete-time model, including the draw order and absorbing states | Process overview and scheduling; Submodels | Update order decides the outcome. In the §4 Ricker sketch, the order of the normal draw and the density term changes the model. A static symbol table cannot show it. |
+
+### 6.4 Why helpers and utilities are excluded
+
+Helpers (for example overflow-safe Hill helpers, root finders such as `brentq`-based event location, unit conversion, and I/O) are implementation detail. Their correct behavior is a verification property (Standard 02), not a conceptual one. Documenting them in the narrative has three costs:
+
+1. **Noise.** The reader gets numerical mechanics that are not part of the model's concept, which buries the scheduling and equation narrative.
+2. **Churn.** Helpers change for performance or stability reasons more often than the model changes, so their prose drifts or needs constant edits.
+3. **False authority.** A docstring on a helper reads as a model claim. A helper's correctness is tested by unit and parity tests, not by prose.
+
+Evidence from the mined projects: `hpt-axis` `d56ddaa` required overflow-safe Hill helpers, which Standard 02 AC-02.3 now governs. `t2d-ir` `periodic_audit.py` uses `brentq` root finding to locate events (Standard 02 AC-02.6). Both are correctness guarantees with tests, not model concepts. Standard 05 §5 forbids extracting them.
+
+### 6.5 What extraction eliminates, and what it does not
+
+**Eliminated:** a boundary function's narrative cannot silently disagree with its own docstring, because the docstring is the narrative. Renaming or removing a boundary function, or changing its role tag, fails the build if the YAML `code_ref` no longer resolves. An empty docstring fails the build (Standard 05 AC-05.5).
+
+**Not eliminated:**
+
+- A docstring can be wrong. Extraction checks presence, role, and resolution. Truth is checked by the red-team review (Standard 01 AC-01.14).
+- A helper change can alter boundary behavior without touching the boundary docstring. Mitigation: boundary docstrings must state any helper-level guard or clamp that changes results. Clamps are logged and counted (Standard 02 AC-02.2 and AC-02.3).
+- Numbers inside docstrings can drift from the registry. Mitigation: numeric literals in extracted narratives must match a registry value and its units, or be marked as dimensionless structural constants (Standard 05 AC-05.8).
+
+### 6.6 Revised comparison
+
+| Criterion | Option C (§5) | Option C+ (this addendum) |
+| :--- | :--- | :--- |
+| Mechanism narrative drift | Medium (hand-written) | Low for boundary functions (extracted at build); not applicable to helpers, which are excluded by design |
+| Independent re-implementation of stochastic models | High at Tier 2 | High; `step_kernel` narrative is pulled from the function that fixes the update order |
+| Maintenance | Medium | Medium; adds docstring tagging discipline and an extractor |
+| Readability of source | Medium | Medium–High; docstrings are read in place, and helpers are not documented in prose |
+
+### 6.7 Status
+
+Specified in `standards/05` §4.2. Implementation (the extractor, the verifier, and the renderer) is pending the Phase 4 `model-documentation-and-diagram-atlas` skill. The empirical test of Option C+ against real models from the three repos and a discrete-time stochastic model is pending too (`decisions/0006` Consequences). The acceptance of ADR-0006 rests on the desk review in §§2–5 and this addendum, and it does not claim that empirical test.
