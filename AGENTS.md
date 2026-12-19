@@ -39,19 +39,17 @@ Question and Context of Use -> prior work and errata audit -> plan -> preregiste
 
 ## Routing table
 
-Items marked "planned" are not yet in the repository. Until they exist, follow the guardrails above.
-
 | Task | Read |
 | --- | --- |
 | Frame a question, define Context of Use, choose Mode 1 or 2 | `standards/01-modeling-lifecycle.md` |
 | Verification checks, dynamical analysis, sensitivity tiers, stochastic checks | `standards/02-verification-sensitivity-and-dynamical-analysis.md` |
 | Parameter provenance, errata audit, calibration vs. validation | `standards/03-parameter-provenance-and-calibration.md` |
 | Freezes, seeds, versioning, tags, runners, worktrees | `standards/04-reproducibility-and-versioning.md` |
-| Symbol registry, Mermaid atlases, model docs, Quarto hygiene | `standards/05-model-documentation-atlases-and-symbols.md` (planned, Phase 3B) |
-| Cross-model interface contracts | `standards/06-cross-model-interfaces.md` (planned, Phase 3B) |
-| Manuscripts, prose numbers, citations | `standards/07-academic-writing-and-manuscripts.md` (planned, Phase 3B) |
-| Why a choice was made | `decisions/` (MADR records: `0000`–`0005` Accepted, `0006` Proposed) |
-| Step-by-step runbooks | `skills/<name>/SKILL.md` (planned, Phase 4) |
-| Starter files: project AGENTS.md, scenario YAML, preregistration, model card, atlas, interface contract, manuscript checklist | `templates/` (planned, Phase 4) |
+| Symbol registry, Mermaid atlases, boundary-function narratives, Quarto hygiene | `standards/05-model-documentation-atlases-and-symbols.md` |
+| Cross-model interface contracts | `standards/06-cross-model-interfaces.md` |
+| Manuscripts, prose numbers, citations | `standards/07-academic-writing-and-manuscripts.md` |
+| Why a choice was made | `decisions/` (MADR records: `0000` template, `0001`–`0006` Accepted) |
+| Step-by-step runbooks & helper scripts (`verify_freeze.py`, `extract_model_narrative.py`) | `skills/<name>/SKILL.md` |
+| Starter files: project AGENTS.md, scenario/model_doc YAML, prereg, model card, atlas, contract, checklist | `templates/` |
 | Domain tools: tellurium, pkpd-modeling, sympy, uncertainty-and-units | Not in this repo. Load on demand from a user-level skill set; see `adapters/`. |
 | Background evidence & ODD-vs-Model-Card research | `research/01-project-lessons-synthesis.md`, `research/02-external-standards-and-gap-analysis.md`, `research/03-human-vs-machine-model-documentation.md` |

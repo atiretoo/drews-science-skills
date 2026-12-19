@@ -2,7 +2,7 @@
 
 A vendor-neutral set of rules, standards, and agent skills for quantitative science done with AI agents. It covers mechanistic simulation, stochastic population and population-genetics models, PK/PD and physiological systems, and academic writing about them.
 
-**Status:** early scaffold (`v0.1.0`). The architecture and the evidence behind it are in place. Standards, decisions, templates, and skills are being written in later phases; see [Roadmap](#roadmap).
+**Status:** `v0.1.0` core complete. Standards `01`–`07`, ADRs `0001`–`0006` (Accepted), 8 templates, 7 skills, and cross-platform freeze/narrative-extraction scripts + unit tests are in place.
 
 ## Why this exists
 
@@ -51,11 +51,12 @@ The design follows the open [agents.md](https://agents.md) convention and the [a
 drews-science-skills/
 ├── AGENTS.md        # router (all agents)
 ├── README.md        # this file
-├── standards/       # planned: standards 01-07
-├── decisions/       # planned: MADR decision records
-├── skills/          # planned: agentskills.io-format skills
-├── templates/       # planned: starter templates
-├── research/        # phase 1-2 synthesis and gap analysis
+├── standards/       # normative standards 01-07
+├── decisions/       # MADR decision records (0000 template, 0001-0006 Accepted)
+├── skills/          # 7 agentskills.io-format skills + Python helper scripts
+├── templates/       # 8 starter templates (project AGENTS, YAML, prereg, card, atlas, contract, checklist)
+├── tests/           # pytest unit tests for verify_freeze.py & extract_model_narrative.py
+├── research/        # Phase 1-3 synthesis, gap analysis, and ODD-vs-Model-Card study
 └── adapters/
     ├── install.ps1  # Windows PowerShell 5.1 installer
     ├── install.sh   # bash installer
@@ -103,10 +104,17 @@ Project repositories keep their own short `AGENTS.md`, which points to the centr
 
 ## Roadmap
 
-1. **Phase 1-2 (done):** project lessons synthesis and external standards gap analysis, in `research/`.
-2. **Phase 3 (in progress):** core `AGENTS.md`, this README, and adapters.
-3. **Phase 3B/4 (planned):** `standards/01`-`07`, `decisions/0001`-`0005`, `templates/`, and the first `skills/`.
-4. **Later (planned):** a comparison of ODD, TRACE model cards, and a hybrid ODD-YAML format for model documentation (`research/03`), which will settle the documentation decision.
+1. **Phases 1–3A (done):** project lessons synthesis, external standards gap analysis, ODD-vs-Model-Card study (`research/01`–`03`), `AGENTS.md` router, `adapters/`, `decisions/0000`–`0005`, and `standards/01`–`04`.
+2. **Phases 3B–4 (done):** accepted ADR-0006 (Option C+ with boundary-function narrative extraction), `standards/05`–`07`, 8 `templates/`, 7 `skills/` with `verify_freeze.py` and `extract_model_narrative.py`, and `pytest` unit tests.
+3. **Next (Pilot Migration):** pilot-test on `hpt-axis`, `t2d-ir`, and `cholesterol` (retiring duplicated `.agents/` copies via `adapters/install.ps1 -Target project`).
+
+### Running the helper scripts and tests
+
+```powershell
+uv run --with pytest --with pyyaml pytest -v
+uv run skills/mechanistic-prereg-and-freeze/scripts/verify_freeze.py --help
+uv run skills/model-documentation-and-diagram-atlas/scripts/extract_model_narrative.py --help
+```
 
 ## Privacy
 
