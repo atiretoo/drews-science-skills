@@ -1,13 +1,13 @@
 # model_doc.yaml: machine-verifiable core of the model documentation (Option C+).
 # Instantiate: copy to the project root and replace every "<...>" placeholder.
 # Rules:
-#   - Numeric values are NOT stored here. Parameter values live in scenario-config.yaml and
-#     provenance/parameters.yaml. This file holds structure, units, roles, and caveats only.
+#   - Numeric values are NOT stored here. Parameter values live in scenarios/<scenario_id>/scenario.yaml and
+#     scenarios/provenance/parameters.yaml. This file holds structure, units, roles, and caveats only.
 #   - Every symbol needs a registry key (Standard 05). Units are mandatory; use [-] when dimensionless.
 #   - Narrative rationale belongs in .qmd prose. Structured inventories belong here.
 #   - schedule_order is required for discrete-time-stochastic and hybrid models. Leave it [] for continuous-ode.
-#   - The atlas (diagram-atlas.qmd) reads this file. Each submodel with extract_narrative: true needs
-#     a docstring "Narrative" block in the function named by code_ref.
+#   - The atlas (docs/atlases/atlas.qmd) reads this file. Each submodel with extract_narrative: true needs
+#     a docstring "Narrative" block in the function named by code_ref (e.g., "src/<pkg>/file.py::func" or "R/file.R#func").
 #
 # The example below is a two-compartment elimination model with one input. It is illustrative only.
 #   dx_1/dt = u_1 - k_1 * x_1        (x_1 depot [mg], u_1 input [mg/d])
@@ -54,15 +54,15 @@ inputs:                                   # forcings, controls, and exogenous dr
     kind: "forcing"                       # forcing | control | exogenous
     driver_submodel: "driver_u1"          # must name a submodels entry with boundary_role: driver
 
-parameters:                               # descriptions and units only; values live in scenario-config.yaml
+parameters:                               # descriptions and units only; values live in scenarios/<scenario_id>/scenario.yaml
   - symbol: "k_1"
     description: "first-order transfer rate"
     units: "d^-1"
-    provenance_ref: "provenance/parameters.yaml#k_1"
+    provenance_ref: "scenarios/provenance/parameters.yaml#k_1"
   - symbol: "k_2"
     description: "first-order elimination rate"
     units: "d^-1"
-    provenance_ref: "provenance/parameters.yaml#k_2"
+    provenance_ref: "scenarios/provenance/parameters.yaml#k_2"
 
 schedule_order: []                        # continuous-ode: keep empty.
 # Discrete-time-stochastic example (one entry per step, in execution order):

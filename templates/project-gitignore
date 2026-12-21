@@ -1,0 +1,22 @@
+# Generated HTML, Quarto & render caches (Standard 04 AC-04.28, Standard 08 AC-08.5)
+*.html
+*_files/
+/_output/
+/_site/
+/.quarto/
+_freeze/
+
+# Python & R environments
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+renv/library/
+
+# Private & individual-level data (Standard 04 AC-04.24, Standard 08 AC-08.8)
+data/private/
+
+# Worktrees & OS noise
+.worktrees/
+.DS_Store
+Thumbs.db

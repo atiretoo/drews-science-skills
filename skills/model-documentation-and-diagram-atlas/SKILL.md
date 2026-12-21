@@ -2,25 +2,25 @@
 name: model-documentation-and-diagram-atlas
 description: "Implements Standard 05 for model documentation. Use to write model_doc.yaml, annotate boundary functions (driver, ode_rhs, step_kernel) with docstring or roxygen2 narratives, extract those narratives with the bundled ast and roxygen reader, build a multi-page Mermaid diagram atlas from the Quarto template, and keep atlas snapshots and symbol coverage consistent."
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Model Documentation and Diagram Atlas
 
-Runbook for `standards/05-model-documentation-atlases-and-symbols.md`. The standard holds the normative text. This file gives the steps and documents the bundled extractor. AC numbers refer to the standard.
+Runbook for `standards/05-model-documentation-atlases-and-symbols.md` and `standards/08-repository-structure-and-migration.md`. Standard 05 holds the normative text. This file gives the steps and documents the `dss` CLI commands. AC numbers refer to Standard 05.
 
 ## When to use
 
-- Setting up Tier 2 documentation for a model: `model_doc.yaml`, symbol registry, atlas, and extracted narratives (AC-05.2).
+- Setting up Tier 2 documentation for a model: `model_doc.yaml` (the authoritative symbol registry), `docs/atlases/atlas.qmd`, and extracted narratives (AC-05.2).
 - Adding or changing a boundary function, or the narrative that describes it.
-- Rendering or updating `diagram-atlas.qmd` for a release.
+- Rendering or updating `docs/atlases/atlas.qmd` for a release.
 
 ## Documentation tiers
 
 | Tier | Contents | When (AC) |
 | :--- | :--- | :--- |
-| 1: model card | One-page TRACE-style summary: context of use, warning placard, V&V status. Every number rendered from a script output | Every release (AC-05.1). Start from `templates/trace-model-card.md` |
-| 2: registry and atlas | `model_doc.yaml`, symbol registry, Quarto atlas, extracted boundary narratives | Every minor release (AC-05.2) |
+| 1: model card | One-page TRACE-style summary at `docs/model-card.md`: context of use, warning placard, V&V status. Every number rendered from a script output | Every release (AC-05.1). Start from `templates/trace-model-card.md` |
+| 2: registry and atlas | `model_doc.yaml` (authoritative symbol registry), Quarto atlas (`docs/atlases/atlas.qmd`), extracted boundary narratives | Every minor release (AC-05.2) |
 | 3: supplement | ODD-structured supplement, assembled from Tier 2 sources and never hand-copied | Optional (AC-05.3) |
 
 ## Boundary roles
@@ -54,9 +54,11 @@ submodels:
 - a string: `src/<package>/rhs.py::<function>` or `src/<package>/rhs.py#<function>`;
 - a mapping: `{path: "src/<package>/rhs.py", symbol: "<function>"}`.
 
-Paths are repo-relative. Keep numeric values out of this file. Values belong in the scenario configuration and the provenance ledger (see the `parameter-provenance-and-errata-audit` skill).
+Paths are repo-relative. Keep numeric values out of this file. Values belong in `scenarios/<scenario_id>/scenario.yaml` and `scenarios/provenance/parameters.yaml` (see the `parameter-provenance-and-errata-audit` skill).
 
 ## Step 2: Annotate each boundary function
+
+Every boundary function MUST carry a `model_role:` line (Python) or `@modelRole` tag (R) matching `boundary_role` in `model_doc.yaml` (AC-05.6).
 
 ### Python (`ast`, no import)
 
@@ -102,12 +104,12 @@ Not verified in this change: R was not run. AC-05.6 requires `@modelRole` to be 
 
 ## Step 3: Run the extractor
 
-The script is `skills/model-documentation-and-diagram-atlas/scripts/extract_model_narrative.py`. It has PEP 723 metadata, so `uv` installs its one dependency (`pyyaml`) automatically. It runs on Python 3.9 or later. Quote `--ref` arguments.
+Use the bundled `dss extract-narrative` command (or `dss-extract-narrative` / `python -m drews_science_skills.extract_model_narrative`). It runs on Python 3.9 or later without importing or executing model code. Quote `--ref` arguments.
 
 ```text
-uv run skills/model-documentation-and-diagram-atlas/scripts/extract_model_narrative.py --model-doc model_doc.yaml --check --format md
-uv run skills/model-documentation-and-diagram-atlas/scripts/extract_model_narrative.py --model-doc model_doc.yaml
-uv run skills/model-documentation-and-diagram-atlas/scripts/extract_model_narrative.py --ref "src/<package>/rhs.py::rhs_compartments" --role ode_rhs
+dss extract-narrative --model-doc model_doc.yaml --check --format md
+dss extract-narrative --model-doc model_doc.yaml
+dss extract-narrative --ref "src/<package>/rhs.py::rhs_compartments" --role ode_rhs
 ```
 
 | Option | Behavior |
@@ -130,38 +132,35 @@ Rules the extractor enforces:
 - `code_ref` paths must be repo-relative. Absolute paths are rejected, so local paths never appear in output.
 - The module is never imported or executed. Python is read with `ast.parse`.
 
-The `scripts/` location matters: `templates/diagram-atlas.qmd` runs the extractor from `scripts/extract_model_narrative.py` in the project root. Copy the script there, or change the path in the template.
+`templates/diagram-atlas.qmd` invokes `dss-extract-narrative` (or falls back to `python -m drews_science_skills.extract_model_narrative`), so projects do not copy `extract_model_narrative.py` into `scripts/`.
 
-Not checked by the extractor. These are verifier items under Standard 05 and must be added separately:
+Not checked by the extractor alone (run `dss check-symbols` and Standard 05 checks):
 
 - the count of excluded functions per release (AC-05.7);
 - numeric literals in narratives against registry values (AC-05.8);
-- the presence of the role line in every docstring, which the extractor checks only for mismatches (AC-05.6);
-- symbol coverage between `src/` declarations, `model_doc.yaml`, and the registry (AC-05.11, AC-05.12);
+- the presence of `model_role:` or `@modelRole` in every boundary docstring/roxygen block (AC-05.6);
+- symbol coverage between `src/` declarations and `model_doc.yaml` (AC-05.11, AC-05.12 via `dss check-symbols`);
 - registry schema and units (AC-05.13);
 - atlas structure, direction, and edge-label rules (AC-05.15 to AC-05.18);
-- tracked `*.html`, `_output/`, or `_freeze/` (AC-05.23).
+- tracked `*.html`, `_output/`, `_site/`, `/.quarto/`, or `_freeze/` (AC-05.23).
 
-## Step 4: Symbol registry
+## Step 4: Symbol registry (`model_doc.yaml`)
 
-`src/config/model_symbols.csv` has these columns, in this order:
+`model_doc.yaml` is the single authoritative symbol registry (AC-05.12, AC-05.13).
 
-```text
-symbol,category,units,default,description,diagram_page,kind
-```
-
-- `units` is never empty. Dimensionless quantities use `[-]`.
-- `kind` is `state`, `parameter`, `derived`, or `structural`. A `structural` row is a dimensionless constant allowed in narrative numbers (AC-05.8).
-- State and parameter names in `src/` are declared as literals, so they can be read without running the model: a module-level tuple, list, or dict of strings in Python, or a top-level named character vector in R (AC-05.11).
-- Counts of states, parameters, and equations in prose or on cards are rendered from the registry or from `src/` declarations, never typed by hand (AC-05.14).
+- Every entry in `states`, `inputs`, and `parameters` carries non-empty `symbol`, `units` (`[-]` when dimensionless), and `description`.
+- State and parameter names in `src/` (or `R/`) are declared as literals, so `dss check-symbols` can read them without running the model: a module-level tuple, list, or dict of strings in Python, or a top-level named character vector in R (AC-05.11).
+- Run `dss check-symbols` to enforce 100% two-way coverage (`n_covered / n_src`).
+- An optional `model_symbols.csv` (`symbol,category,units,default,description,diagram_page,kind`) can be generated via `dss export-symbols`. Do not hand-maintain a separate CSV.
+- Counts of states, parameters, and equations in prose or on cards are rendered from `model_doc.yaml` or from `src/` declarations, never typed by hand (AC-05.14).
 
 ## Step 5: Build the atlas
 
-1. Copy `templates/diagram-atlas.qmd` to the project root as `diagram-atlas.qmd`, and replace the placeholders.
-2. Put the extractor at `scripts/extract_model_narrative.py` (Step 3).
-3. The template locates the project root through `pyproject.toml`, so the project needs one.
-4. The project environment needs `pyyaml`.
-5. Render with `quarto render diagram-atlas.qmd --to html`. The HTML and the Quarto cache are not committed (AC-05.22, AC-05.23).
+1. Copy `templates/diagram-atlas.qmd` to `docs/atlases/atlas.qmd`, and replace the placeholders.
+2. Ensure `_quarto.yml` uses `templates/project-quarto.yml` (`project: type: default`, `embed-resources: true`, no `output-dir`) so HTML renders alongside the `.qmd` source.
+3. The template locates the project root through `model_doc.yaml` (working for Python, R, and polyglot repos) and calls `dss-extract-narrative` (or `python -m drews_science_skills.extract_model_narrative`).
+4. The project Python environment needs `pyyaml`.
+5. Render with `quarto render docs/atlases/atlas.qmd --to html`. The HTML and Quarto caches stay untracked via `templates/project-gitignore` (AC-05.22, AC-05.23).
 
 The template reads `model_doc.yaml` and the extractor's JSON output. Its last cell checks that every state and input symbol appears on at least one Mermaid page.
 
@@ -171,9 +170,9 @@ Atlas rules (AC-05.15 to AC-05.19):
 - Each diagram starts with the init directive `%%{init: {"flowchart": {"htmlLabels": true, "wrappingWidth": 600}}}%%`. Use `mermaid-format: svg` and a neutral or high-contrast theme.
 - No `direction TB`, `direction TD`, or `direction BT` inside a subgraph. Nested direction stacks vertically and produces tiny fonts.
 - Quote every edge label. Edge labels that carry a flux or rate include units, for example `A -->|"k_el x_1 [mg/d]"| B`.
-- Node and edge labels come from `model_doc.yaml` and the registry. Hand edits are for layout only.
+- Node and edge labels come from `model_doc.yaml`. Hand edits are for layout only.
 
-Snapshots (AC-05.20, AC-05.21): when a minor release ships, copy `atlas.qmd` to `atlas-v0.x.qmd` in the same commit as the release tag. Never edit a snapshot afterwards. List it in the freeze manifest.
+Snapshots (AC-05.20, AC-05.21): when a minor release ships, copy `docs/atlases/atlas.qmd` to `docs/atlases/atlas-v0.x.qmd` in the same commit as the release tag. Never edit a snapshot afterwards. List it in the freeze manifest.
 
 ## Step 6: Archive the red-team review
 

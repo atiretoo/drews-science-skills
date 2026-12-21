@@ -1,5 +1,5 @@
 # scenario-config.yaml: one modeling scenario per file.
-# Instantiate: copy to scenarios/<scenario_id>.yaml and replace every "<...>" placeholder.
+# Instantiate: copy to scenarios/<scenario_id>/scenario.yaml and replace every "<...>" placeholder.
 # Conventions:
 #   - Values in this file are inputs. Prose and tables are generated from it, not typed by hand.
 #   - SHA-256 digests are over the exact stored bytes of each data file (Standard 03 AC-03.12).
@@ -22,15 +22,15 @@ compute_budget:
   max_wall_time: {value: 600, units: "s"} # runner aborts above this budget
 
 inputs:
-  - dataset_id: "<ds_cal_01>"             # must match an entry in the dataset ledger (Standard 03 AC-03.17)
-    path: "data/processed/<file>.csv"     # repo-relative; never under data/private/ in tracked files
+  - dataset_id: "<ds_cal_01>"             # must match an entry in scenarios/provenance/datasets.yaml (Standard 03 AC-03.17)
+    path: "data/derived/<file>.csv"       # repo-relative; never under data/private/ in tracked files
     sha256: "<64 lowercase hex digits>"   # SHA-256 of the exact stored bytes
     role: "calibration"                   # calibration | held_out_validation | prior
     columns:                              # units for every column (Standard 03 AC-03.16)
       time: "d"
       response: "<units>"
   - dataset_id: "<ds_val_01>"
-    path: "data/processed/<file>.csv"
+    path: "data/derived/<file>.csv"
     sha256: "<64 lowercase hex digits>"
     role: "held_out_validation"           # ledger role is "validation"; never used for calibration
     columns:
@@ -63,7 +63,7 @@ parameters:
 
 outputs:
   - name: "<qoi_table>"
-    path: "results/<freeze_tag_or_scratch>/<qoi_table>.csv"  # written by the runner only (Standard 04 AC-04.6)
+    path: "results/<inv_id_or_tag>/<qoi_table>.csv"  # written by the runner only (Standard 04 AC-04.6)
     sha256: null                          # filled by the runner after writing; never hand-edited
     label: "exploratory"                  # exactly one label per file (Standard 01 AC-01.2)
     columns:                              # units for every column (Standard 03 AC-03.8)

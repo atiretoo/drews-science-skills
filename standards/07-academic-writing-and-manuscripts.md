@@ -2,7 +2,7 @@
 id: standard-07
 title: Academic Writing, Manuscript Numbers & Citation Integrity
 status: draft
-version: 0.1.0
+version: 0.2.0
 applies_to: [manuscripts, reports, appendices, figures-and-tables, citations, model-papers]
 related_adrs: [ADR-0004, ADR-0005, ADR-0006]
 ---
@@ -13,7 +13,7 @@ related_adrs: [ADR-0004, ADR-0005, ADR-0006]
 
 This standard governs how a manuscript, report, or appendix presents numbers, symbols, equations, parameters, calibration and validation results, and citations. It exists so that every number in the text comes from a script, every symbol is defined where it is used, and every claim of validation points to data that played no role in calibration.
 
-**In scope:** Quarto manuscripts and reports, their appendices, figures, tables, captions, and bibliographies.
+**In scope:** Quarto manuscripts and reports (under `docs/manuscript/`, Standard 08 §4.1), their appendices, figures, tables, captions, and bibliographies.
 
 **Out of scope (defined elsewhere):** the calibration and validation rules themselves (Standard 01 §4.5), the provenance and ledger schema (Standard 03), the atlas and registry structure (Standard 05), and interface contracts (Standard 06).
 
@@ -79,8 +79,8 @@ AGENTS.md hard guardrail 10 applies to all dosing schedules and unit conversions
 
 - **AC-07.6 Introduce before the equation.** Every state and symbol that appears in an equation MUST be introduced in the same section, before the equation or in the sentence immediately around it.
 - **AC-07.7 Explain immediately after.** Every parameter MUST be explained immediately after its first appearance in an equation, before the next equation. The explanation MUST state: its meaning; its units (for example `[1/d]`); its value or distribution, rendered per AC-07.1; and its provenance key (Standard 03 AC-03.17).
-- **AC-07.8 One notation.** Symbols in prose MUST use the names in `model_symbols.csv` (Standard 05 AC-05.13). A symbol that is renamed in the code MUST be renamed in the text in the same revision.
-- **AC-07.9 State and parameter counts from the registry.** Any state, parameter, or equation count in the text MUST be rendered from the registry or from `src/` declarations (Standard 05 AC-05.14). The `hpt-axis` 21-vs-23 discrepancy is the reference failure.
+- **AC-07.8 One notation.** Symbols in prose MUST use the names in `model_doc.yaml` (the authoritative symbol registry, verified by `dss check-symbols`; Standard 05 AC-05.12 and AC-05.13). A symbol that is renamed in the code MUST be renamed in `model_doc.yaml` and the text in the same revision.
+- **AC-07.9 State and parameter counts from the registry.** Any state, parameter, or equation count in the text MUST be rendered from `model_doc.yaml` or from `src/` declarations (Standard 05 AC-05.14). The `hpt-axis` 21-vs-23 discrepancy is the reference failure.
 
 ### 4.3 Audience-calibrated notation and dosing
 
@@ -111,7 +111,7 @@ AGENTS.md hard guardrail 10 applies to all dosing schedules and unit conversions
 
 ### 4.7 Review and archiving
 
-- **AC-07.25 Gates before submission.** A manuscript revision MUST pass the literal scan (AC-07.3), the symbol and count checks (AC-07.8, AC-07.9), the validation-word check (AC-07.19), and the citation checks (AC-07.22). A revision that fails any gate MUST NOT be sent.
+- **AC-07.25 Gates before submission.** A manuscript revision in `docs/manuscript/` MUST pass the literal scan (AC-07.3), the symbol and count checks (AC-07.8 and AC-07.9 via `dss check-symbols`), the validation-word check (AC-07.19), and the citation checks (AC-07.22). A revision that fails any gate MUST NOT be sent.
 - **AC-07.26 Archived review.** A manuscript that presents Tier 2 or Tier 3 claims (Standard 05 §4.1) MUST have an archived red-team review, produced in a session that did not write the text (Standard 01 AC-01.14). The review checks prose numbers against the tables, claim labels, and citation status.
 
 ## 5. Non-Goals & Anti-Patterns

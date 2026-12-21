@@ -2,12 +2,12 @@
 name: parameter-provenance-and-errata-audit
 description: "Implements Standard 03 for model parameters, calibration targets, and reference data. Use before the first implementation commit of a model to run the errata audit, write the YAML provenance file with units and status, hash referenced CSVs with SHA-256, check units, and keep the calibration versus validation dataset ledger."
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Parameter Provenance and Errata Audit
 
-Runbook for `standards/03-parameter-provenance-and-calibration.md`. The standard holds the normative text. This file gives the steps. AC numbers refer to the standard.
+Runbook for `standards/03-parameter-provenance-and-calibration.md` and `standards/08-repository-structure-and-migration.md`. Standard 03 holds the normative text. This file gives the steps. AC numbers refer to Standard 03.
 
 ## When to use
 
@@ -24,7 +24,7 @@ State Mode 1 or Mode 2 before starting (AGENTS.md guardrail 1).
 
 ## Step 1: Errata audit (AC-03.1 to AC-03.3)
 
-Create `provenance/errata-audit.md`. Do not put it in `references/`.
+Create `scenarios/provenance/errata-audit.md`. Do not put it in `references/`.
 
 For each parameter taken from a published source, compare three things:
 
@@ -46,13 +46,13 @@ Rules:
 
 Categories of discrepancy seen in earlier projects (Standard 03 §3.1): unit errors in supplementary tables, a table value that disagrees with the published script, and a term present in code but absent from the equations.
 
-## Step 2: Write `provenance/parameters.yaml`
+## Step 2: Write `scenarios/provenance/parameters.yaml`
 
 Each entry has these fields (Standard 03 §4.2):
 
 | Field | Required | Notes |
 | :--- | :---: | :--- |
-| `symbol` | yes | Must match a key in `src/config/model_symbols.csv` (Standard 05 AC-05.12, AC-05.13) |
+| `symbol` | yes | Must match a key in `model_doc.yaml`, checked by `dss check-symbols` (Standard 05 AC-05.12, AC-05.13) |
 | `value` | yes | Expressed in `units` |
 | `units` | yes | Never blank. `[-]` for dimensionless |
 | `distribution` | yes | `family` (`fixed`, `lognormal`, `normal`, `uniform`, …) and either `cv` (dimensionless) or bounds in `units` |
@@ -101,21 +101,21 @@ Status meanings:
 
 ## Step 4: Checksums (AC-03.12 to AC-03.15)
 
-- Keep one manifest, for example `provenance/checksums.sha256`. Each line is `<64 lowercase hex digits>  <repo-relative path>`, with LF line endings.
+- Keep one manifest at `scenarios/provenance/checksums.sha256`. Each line is `<64 lowercase hex digits>  <repo-relative path>`, with LF line endings.
 - Hash the exact bytes of the stored file:
 
 ```python
 import hashlib
 from pathlib import Path
 
-print(hashlib.sha256(Path("data/processed/<file>.csv").read_bytes()).hexdigest())
+print(hashlib.sha256(Path("data/derived/<file>.csv").read_bytes()).hexdigest())
 ```
 
 - Set line endings for tabular inputs in `.gitattributes`, for example `*.csv text eol=lf`. A Windows checkout that converts line endings changes the digest, so the same file gets two different digests on two platforms.
 - Git object IDs never go in a `sha256` field or a checksum manifest (AC-03.13). Git SHAs are for commit pinning (Standard 04) only.
 - A mismatch fails the verifier. Never edit a frozen checksum to match a changed file. A changed file is a new version (AC-03.15).
 
-## Step 5: Dataset ledger `provenance/datasets.yaml` (AC-03.16 to AC-03.20)
+## Step 5: Dataset ledger `scenarios/provenance/datasets.yaml` (AC-03.16 to AC-03.20)
 
 ```yaml
 datasets:

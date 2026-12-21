@@ -1,0 +1,14 @@
+project:
+  type: default
+  # No output-dir: every rendered .html sits beside its .qmd or .md source (Standard 08 AC-08.4).
+
+execute:
+  freeze: auto
+
+format:
+  html:
+    toc: true
+    code-fold: false
+    theme: cosmo
+    embed-resources: true
+    mermaid-format: svg

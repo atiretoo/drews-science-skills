@@ -18,13 +18,14 @@ jupyter: python3
 
 This atlas is rendered from `model_doc.yaml`. Do not type state names, units, or parameter values into this file. The tables and the narrative are generated. Each Mermaid page is hand-drawn, so a coverage check fails the render if a state or input symbol is missing from every page.
 
-Render with `quarto render diagram-atlas.qmd --to html`. The rendered HTML is not committed (Standard 04 AC-04.28). The project environment needs `pyyaml`.
+Render with `quarto render docs/atlases/atlas.qmd --to html`. The rendered HTML is not committed (Standard 04 AC-04.28, Standard 08 AC-08.4). The project environment needs `pyyaml`.
 
 ```{python}
 #| label: setup
 #| include: false
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -34,13 +35,13 @@ import yaml
 
 def find_root(start):
     for candidate in [start, *start.parents]:
-        if (candidate / "pyproject.toml").exists():
+        if (candidate / "model_doc.yaml").exists():
             return candidate
-    raise FileNotFoundError("pyproject.toml not found above the atlas directory")
+    raise FileNotFoundError("model_doc.yaml not found above the atlas directory")
 
 
 ROOT = find_root(Path.cwd())
-ATLAS_FILE = Path("diagram-atlas.qmd")
+ATLAS_FILE = Path("atlas.qmd")
 DOC = yaml.safe_load((ROOT / "model_doc.yaml").read_text(encoding="utf-8"))
 
 
@@ -123,7 +124,7 @@ print(md_table(
 ```{python}
 #| label: tbl-parameters
 #| output: asis
-print("Parameter values are not shown here. They come from `scenario-config.yaml` and the provenance ledger.\n")
+print("Parameter values are not shown here. They come from `scenarios/<scenario_id>/scenario.yaml` and `scenarios/provenance/parameters.yaml`.\n")
 print(md_table(
     ["Symbol", "Description", "Units", "Provenance reference"],
     [(p["symbol"], p["description"], p["units"], p["provenance_ref"]) for p in DOC["parameters"]],
@@ -169,29 +170,30 @@ for sub in DOC["submodels"]:
 ```{python}
 #| label: narrative
 #| output: asis
-# Output contract for scripts/extract_model_narrative.py:
+# Output contract for dss-extract-narrative / python -m drews_science_skills.extract_model_narrative:
 #   stdout is a JSON list of {"id", "code_ref", "boundary_role", "narrative"},
-#   where "narrative" is Markdown taken from the docstring "Narrative" block of the function in code_ref.
-EXTRACTOR = ROOT / "scripts" / "extract_model_narrative.py"
-if not EXTRACTOR.exists():
-    print("> **Narrative unavailable.** `scripts/extract_model_narrative.py` is missing. Add it before publishing.\n")
-    NARRATIVE = []
-else:
-    proc = subprocess.run(
-        [sys.executable, str(EXTRACTOR), "--model-doc", str(ROOT / "model_doc.yaml")],
-        capture_output=True, text=True, encoding="utf-8", cwd=ROOT, check=False,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(f"extract_model_narrative.py failed:\n{proc.stderr}")
-    NARRATIVE = json.loads(proc.stdout)
-    expected = {s["id"] for s in DOC["submodels"] if s["extract_narrative"]}
-    missing = expected - {block["id"] for block in NARRATIVE}
-    if missing:
-        raise RuntimeError(f"No narrative returned for submodels: {sorted(missing)}")
-    for block in NARRATIVE:
-        print(f"### {block['id']} ({block['boundary_role']})\n")
-        print(f"`{block['code_ref']}`\n")
-        print(block["narrative"].strip() + "\n")
+#   where "narrative" is Markdown taken from the docstring/roxygen block of the function in code_ref.
+exe = shutil.which("dss-extract-narrative")
+cmd = (
+    [exe, "--model-doc", str(ROOT / "model_doc.yaml")]
+    if exe
+    else [sys.executable, "-m", "drews_science_skills.extract_model_narrative", "--model-doc", str(ROOT / "model_doc.yaml")]
+)
+proc = subprocess.run(
+    cmd,
+    capture_output=True, text=True, encoding="utf-8", cwd=ROOT, check=False,
+)
+if proc.returncode != 0:
+    raise RuntimeError(f"narrative extraction failed ({' '.join(cmd)}):\n{proc.stderr}")
+NARRATIVE = json.loads(proc.stdout)
+expected = {s["id"] for s in DOC["submodels"] if s["extract_narrative"]}
+missing = expected - {block["id"] for block in NARRATIVE}
+if missing:
+    raise RuntimeError(f"No narrative returned for submodels: {sorted(missing)}")
+for block in NARRATIVE:
+    print(f"### {block['id']} ({block['boundary_role']})\n")
+    print(f"`{block['code_ref']}`\n")
+    print(block["narrative"].strip() + "\n")
 ```
 
 ## Warning placard (generated)
