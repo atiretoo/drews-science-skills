@@ -1,6 +1,6 @@
 # Antigravity adapter
 
-Wires drews-science-skills into Antigravity as a plugin. Core content is linked from the repository root, never copied into this folder.
+Wires `drews-science-skills` (`v0.2.0`) into Antigravity as a user-level plugin bundle. Core content is linked from the repository root, never copied into this folder or into project repositories.
 
 ## What gets wired
 
@@ -8,13 +8,16 @@ Wires drews-science-skills into Antigravity as a plugin. Core content is linked 
 | --- | --- |
 | `rules/AGENTS.md` | repository `AGENTS.md` |
 | `skills/` | repository `skills/` |
+| `standards/` | repository `standards/` |
+| `decisions/` | repository `decisions/` |
+| `templates/` | repository `templates/` |
 | `plugin.json` | `adapters/antigravity/plugin.json` |
 
 Default destination: `~/.gemini/config/plugins/drews-science-skills` (on Windows, `%USERPROFILE%\.gemini\config\plugins\drews-science-skills`). Pass `-Dest` (PowerShell) or `--dest` (bash) to change it. Check that this matches the location your Antigravity build loads rules and plugins from.
 
 ## Setup
 
-Preview first, then install:
+Preview first, then install the user-level bundle:
 
 ```powershell
 .\adapters\install.ps1 -Target antigravity -DryRun
@@ -28,19 +31,39 @@ bash adapters/install.sh --target antigravity
 
 If Windows does not allow symbolic links, the installer tries a junction for folders and then falls back to copying. Copies do not update when the repository changes. Enable Developer Mode, or run elevated, and re-run the installer to get live links.
 
+## Install the `dss` CLI
+
+Install the `dss` command globally in editable mode from the `drews-science-skills` repository root so every project uses the same verification, narrative-extraction, and symbol-export tooling (`dss export-symbols` from `model_doc.yaml`):
+
+```bash
+uv tool install -e .
+```
+
 ## Built-in science plugins and domain skills
 
 - **Built-in science plugins** (chemistry, genomics, scientific literature, structural biology, science overview) are used as provided. The router refers to them by capability, not by file path.
-- **Domain skills** (`tellurium`, `pkpd-modeling`, `sympy`, `uncertainty-and-units`) stay in your user-level skill location. Do not copy them into each project. Projects reference them by name when needed.
+- **User-level domain skills** (`tellurium`, `pkpd-modeling`, `pkpd-translation`, `sympy`, `uncertainty-and-units`, `quarto-authoring`, `bio-reporting-quarto-reports`, `statistical-reviewer`) live in `~/.gemini/config/skills` (on Windows, `%USERPROFILE%\.gemini\config\skills`), separate from the plugin folder. Do not copy them into project repositories.
+
+Before retiring a legacy project's `.agents/` folder, check user-level domain-skill coverage and promote any missing `promote_to_user_level` skills (and their matching `.licenses` entries) listed in `adapters/domain-skills-manifest.yaml`:
+
+```powershell
+.\adapters\install.ps1 -Target antigravity -DryRun -CheckDomainSkills
+.\adapters\install.ps1 -Target antigravity -PromoteDomainSkillsFrom '<path-to-legacy-project>'
+```
+
+```bash
+bash adapters/install.sh --target antigravity --dry-run --check-domain-skills
+bash adapters/install.sh --target antigravity --promote-domain-skills-from '<path-to-legacy-project>'
+```
 
 ## Project repositories
 
-Do not copy `.agents/` or other shared folders into a project. Give each project a short `AGENTS.md` that says to read the central router first. For projects that need the central files without copying them, use the project target:
+`-Target project` (`--target project`) and `.git/info/exclude` wiring under `.agents/` were removed in `v0.2.0` (ADR-0007). Project-level links split from the central repository and are not recreated by a fresh clone.
 
-```powershell
-.\adapters\install.ps1 -Target project -Dest '<path-to-project-repo>'
-```
+Instead, keep each science project repository self-contained:
 
-This creates links under `.agents/` in that project. To keep them out of version control, add `.agents/` to the project's `.git/info/exclude`.
+- Give the project a short `AGENTS.md` (roughly 40–60 lines) that points to the user-level `drews-science-skills` bundle and `dss` CLI.
+- Follow the Standard 08 project layout (`docs/decisions/` for project MADRs, `scenarios/provenance/`, `scenarios/<scenario_id>/scenario.yaml`, `index.qmd`, and `_quarto.yml` with `embed-resources: true` and no `output-dir`).
+- Promote domain skills from any legacy `.agents/skills/` folder first, then remove `.agents/` from the project.
 
 For the `CLAUDE.md` -> `AGENTS.md` pattern used by Claude Code, see [`../claude-code/README.md`](../claude-code/README.md).
