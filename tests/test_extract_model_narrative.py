@@ -595,3 +595,87 @@ def test_script_declares_pep723_metadata_and_py39_compatibility():
     assert '# dependencies = ["pyyaml"]' in header
     assert "from __future__ import annotations" in text
     assert "# ///" in header
+
+
+# ---------------------------------------------------------------- AC-05.6 in-function role tag enforcement
+
+
+def test_untagged_python_function_rejected_by_default_and_allowed_with_opt_out(tmp_path: Path):
+    write(
+        tmp_path,
+        "src/untagged.py",
+        '''
+        def drive(t):
+            """Untagged third-party driver schedule."""
+            return t
+        ''',
+    )
+    with pytest.raises(ExtractionError, match="missing required in-function role tag"):
+        extractor.resolve_ref(tmp_path, None, "src/untagged.py::drive", "driver")
+
+    narrative = extractor.resolve_ref(
+        tmp_path, None, "src/untagged.py::drive", "driver", allow_untagged=True
+    )
+    assert narrative.boundary_role == "driver"
+    assert narrative.narrative == "Untagged third-party driver schedule."
+
+    proc_fail = run_cli("--ref", "src/untagged.py::drive", "--role", "driver", cwd=tmp_path)
+    assert proc_fail.returncode == 1
+    assert "missing required in-function role tag" in proc_fail.stderr
+
+    proc_ok = run_cli("--ref", "src/untagged.py::drive", "--role", "driver", "--allow-untagged", cwd=tmp_path)
+    assert proc_ok.returncode == 0, proc_ok.stderr
+    rows = json.loads(proc_ok.stdout)
+    assert rows[0]["boundary_role"] == "driver"
+
+
+def test_untagged_r_function_rejected_by_default_and_allowed_with_opt_out(tmp_path: Path):
+    write(
+        tmp_path,
+        "R/untagged.R",
+        """\
+        #' Third-party ODE right-hand side.
+        #' @param t time [d]
+        rhs <- function(t, state) {
+          state
+        }
+        """,
+    )
+    model_doc = write_model_doc(
+        tmp_path,
+        [{"id": "sm-r", "boundary_role": "ode_rhs", "code_ref": "R/untagged.R#rhs", "extract_narrative": True}],
+    )
+
+    proc_fail = run_cli("--model-doc", str(model_doc))
+    assert proc_fail.returncode == 1
+    assert "missing required in-function role tag" in proc_fail.stderr
+
+    proc_ok = run_cli("--model-doc", str(model_doc), "--allow-untagged")
+    assert proc_ok.returncode == 0, proc_ok.stderr
+    rows = json.loads(proc_ok.stdout)
+    assert rows[0]["id"] == "sm-r"
+    assert rows[0]["boundary_role"] == "ode_rhs"
+    assert "Third-party ODE right-hand side." in rows[0]["narrative"]
+
+
+def test_allow_untagged_still_rejects_helper_roles_and_mismatched_tags(tmp_path: Path):
+    write(
+        tmp_path,
+        "src/x.py",
+        '''
+        def drive(t):
+            """Driver docstring.
+
+            model_role: driver
+            """
+            return t
+
+        def guard(x):
+            """Utility guard."""
+            return x
+        ''',
+    )
+    with pytest.raises(ExtractionError, match="does not match"):
+        extractor.resolve_ref(tmp_path, None, "src/x.py::drive", "ode_rhs", allow_untagged=True)
+    with pytest.raises(ExtractionError, match="rejected"):
+        extractor.resolve_ref(tmp_path, None, "src/x.py::guard", "helper", allow_untagged=True)

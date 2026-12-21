@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "drews-science-skills"
+version = "0.2.0"
+description = "Verification, freeze auditing, narrative extraction, and symbol-coverage tools for mechanistic modeling."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["pyyaml>=6.0"]
+
+[project.scripts]
+dss = "drews_science_skills.cli:main"
+dss-verify-freeze = "drews_science_skills.verify_freeze:main"
+dss-extract-narrative = "drews_science_skills.extract_model_narrative:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/drews_science_skills"]
