@@ -1,0 +1,47 @@
+# Domain-skill manifest for drews-science-skills (ADR-0007).
+# Read by adapters/install.ps1 and adapters/install.sh for -CheckDomainSkills and
+# --check-domain-skills. Keep the format simple: one top-level key per category,
+# each holding a flat list of skill folder names. The installers parse this subset.
+version: 1
+legacy_source: ".agents/skills"   # folder inside a legacy project repository
+
+replaced_by_dss:
+  # The 15 science-superpowers workflow skills. Replaced by skills/ (ADR-0003).
+  - using-science-superpowers
+  - framing-research-questions
+  - surveying-prior-work
+  - designing-the-analysis
+  - preregistering-analysis
+  - establishing-feasibility-first
+  - executing-analysis
+  - subagent-driven-analysis
+  - dispatching-parallel-investigations
+  - investigating-anomalous-results
+  - verifying-results-before-claiming
+  - receiving-critical-review
+  - requesting-red-team-review
+  - reporting-and-archiving-findings
+  - writing-science-skills
+
+promote_to_user_level:
+  # Domain and tooling skills in use. Copied to the user-level skills folder, with
+  # matching .licenses entries, before any legacy .agents/ folder is retired.
+  - tellurium
+  - pkpd-modeling
+  - pkpd-translation
+  - sympy
+  - uncertainty-and-units
+  - quarto-authoring
+  - bio-reporting-quarto-reports
+  - statistical-reviewer
+
+optional_specialty:
+  # Not used by the current projects. Install by hand only when a project needs them.
+  - 13c-metabolic-flux
+  - cobrapy
+  - clinical-trial-simulation
+
+undecided:
+  # In the legacy inventory (research/01 section 4) but not assigned by ADR-0007.
+  # Decide in a follow-up ADR before this skill is retired or promoted.
+  - setting-up-reproducible-analysis

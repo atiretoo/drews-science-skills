@@ -1,8 +1,8 @@
 # Claude Code adapter
 
-Claude Code reads `CLAUDE.md`, not `AGENTS.md`, and loads skills from `skills/` folders. This adapter bridges the two without duplicating content.
+Claude Code reads `CLAUDE.md`, not `AGENTS.md`, and loads skills from `skills/` folders. This adapter wires the `v0.2.0` user-level `drews-science-skills` bundle without duplicating content into project repositories.
 
-## 1. Install the skills (user level, once)
+## 1. Install the user-level bundle (once)
 
 ```powershell
 .\adapters\install.ps1 -Target claude-code -DryRun
@@ -14,9 +14,23 @@ bash adapters/install.sh --target claude-code --dry-run
 bash adapters/install.sh --target claude-code
 ```
 
-The installer adds one link per skill under `~/.claude/skills/` (on Windows, `%USERPROFILE%\.claude\skills\`). It never overwrites an existing skill folder with the same name.
+Under `~/.claude/` (on Windows, `%USERPROFILE%\.claude\`), the installer wires:
 
-## 2. Per project: `CLAUDE.md` -> `AGENTS.md`
+- `~/.claude/skills/<skill-name>` -> `skills/<skill-name>` (one link per skill; never overwrites an existing skill folder with the same name)
+- `~/.claude/drews-science-skills/AGENTS.md` -> repository `AGENTS.md`
+- `~/.claude/drews-science-skills/standards/` -> repository `standards/`
+- `~/.claude/drews-science-skills/decisions/` -> repository `decisions/`
+- `~/.claude/drews-science-skills/templates/` -> repository `templates/`
+
+## 2. Install the `dss` CLI
+
+Install the `dss` command globally in editable mode from the `drews-science-skills` repository root so every project uses the same verification, narrative-extraction, and symbol-export tooling (`dss export-symbols` from `model_doc.yaml`):
+
+```bash
+uv tool install -e .
+```
+
+## 3. Per project: `CLAUDE.md` -> `AGENTS.md`
 
 Each project keeps one `AGENTS.md`, and `CLAUDE.md` points to it so Claude Code and other agents read the same rules.
 
@@ -30,23 +44,24 @@ New-Item -ItemType SymbolicLink -Path CLAUDE.md -Target AGENTS.md
 
 The PowerShell form needs Developer Mode or an elevated shell. If links are not possible, create `CLAUDE.md` with one line, `@AGENTS.md`, which Claude Code imports.
 
-Project `AGENTS.md` files should include a pointer to the central router, for example: "Read the central router first: `.agents/drews-science-skills/AGENTS.md` (created by the project target of `install`)." Keep the project file to roughly 40-60 lines of project-specific rules.
+Project `AGENTS.md` files should stay to roughly 40–60 lines of project-specific rules and point to the user-level bundle (`~/.claude/drews-science-skills/AGENTS.md`) and `dss` CLI. `-Target project` (`--target project`) and `.git/info/exclude` wiring under `.agents/` were removed in `v0.2.0` (ADR-0007) because project-level links split from the central repository and are not recreated by a fresh clone. Follow Standard 08 for project repository layout (`docs/decisions/`, `scenarios/provenance/`, `scenarios/<scenario_id>/scenario.yaml`, `index.qmd`, and `_quarto.yml` with `embed-resources: true` and no `output-dir`).
 
-To link the central router into a project:
+## 4. Domain skills preflight and promotion
+
+Keep domain and reporting skills (`tellurium`, `pkpd-modeling`, `pkpd-translation`, `sympy`, `uncertainty-and-units`, `quarto-authoring`, `bio-reporting-quarto-reports`, `statistical-reviewer`) in `~/.claude/skills/`, not in each project. Claude Code loads a skill when its description matches the task.
+
+Before retiring a legacy project's `.agents/` folder, check user-level coverage against `adapters/domain-skills-manifest.yaml` and promote any missing `promote_to_user_level` skills (with matching `.licenses` entries):
 
 ```powershell
-.\adapters\install.ps1 -Target project -Dest '<path-to-project-repo>'
+.\adapters\install.ps1 -Target claude-code -DryRun -CheckDomainSkills
+.\adapters\install.ps1 -Target claude-code -PromoteDomainSkillsFrom '<path-to-legacy-project>'
 ```
 
-## 3. Domain skills on demand
-
-Keep these in your user-level skills folder (`~/.claude/skills/`), not in each project:
-
-- `tellurium`, `pkpd-modeling`, `sympy`, `uncertainty-and-units` (from the K-Dense `scientific-agent-skills` set)
-- any science plugins your Claude Code install provides
-
-Claude Code loads a skill when its description matches the task, so these stay available without adding files to each repository.
+```bash
+bash adapters/install.sh --target claude-code --dry-run --check-domain-skills
+bash adapters/install.sh --target claude-code --promote-domain-skills-from '<path-to-legacy-project>'
+```
 
 ## Clean-up
 
-Remove vendored `.agents/` copies from older projects once the central router and skills cover their needs. Do not copy `.agents/` into new projects.
+Run domain-skill preflight/promotion first, then remove vendored `.agents/` copies from older projects. Do not copy `.agents/` into new projects or pass `-Target project`.
