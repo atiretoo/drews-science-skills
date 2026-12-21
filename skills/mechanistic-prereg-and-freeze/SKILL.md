@@ -1,8 +1,8 @@
 ---
 name: mechanistic-prereg-and-freeze
-description: Runbook for Mode 2 confirmatory runs of mechanistic ODE and stochastic models. Covers the preregistration, scenario YAML hashing, the freeze commit, and the scripts/verify_freeze.py manifest and audit commands that detect src/ drift, input CSV tampering, scenario edits, and missing Mode 2 seeds. Use before any confirmatory run, before citing confirmatory results, or when auditing an existing freeze.
+description: Runbook for Mode 2 confirmatory runs of mechanistic ODE and stochastic models. Covers the preregistration, scenario YAML hashing, the freeze commit, and the dss verify-freeze manifest and audit commands that detect src/ drift, input CSV tampering, scenario edits, and missing Mode 2 seeds. Use before any confirmatory run, before citing confirmatory results, or when auditing an existing freeze.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Mechanistic preregistration and freeze
@@ -11,6 +11,7 @@ Use this runbook to take a model from a frozen preregistration to a verified, au
 
 - `standards/01-modeling-lifecycle.md`: commit order (AC-01.4), Stage-1 primacy (AC-01.6), deviations (AC-01.7, AC-01.9), red-team (AC-01.14).
 - `standards/04-reproducibility-and-versioning.md`: freeze manifest (AC-04.1), verifier (AC-04.2, AC-04.3), post-freeze invalidation (AC-04.4, AC-04.5), tags (AC-04.7, AC-04.9), environments (AC-04.14), private data (AC-04.25).
+- `standards/08-repository-structure-and-migration.md`: canonical paths for `docs/investigations/<inv_id>/`, `scenarios/<scenario_id>/scenario.yaml`, `freezes/<inv_or_tag>.json`, and package CLI runners.
 
 Start from the templates, do not write from memory:
 
@@ -30,21 +31,22 @@ Mode 1 work (building, tuning, debugging) does not use this runbook. Its outputs
 
 Each step is committed before the next begins (AC-01.4).
 
-1. **Preregistration commit.** Create `preregistration/<id>.md` from the template. Fill in every QoI, criterion, threshold, and units field. Keep the mandated metrics from `AGENTS.md` as criteria (AC-02.12). Commit it by itself.
-2. **Scenario and runner commit (the freeze commit).** Create `scenarios/<scenario_id>.yaml` from the template with `mode: 2`, an integer `rng_seed`, `freeze_tag` set to the version, and an `sha256` for every input CSV. Commit the scenario, the runner, and any data that the scenario references. The `src/` tree must match what you intend to freeze.
-3. **Manifest.** Run the manifest subcommand against the freeze commit. Its output is ignored by git until step 4.
+1. **Preregistration commit.** Create `docs/investigations/<inv_id>/preregistration.md` from `templates/simulation-preregistration.md`. Fill in every QoI, criterion, threshold, and units field. Keep the mandated metrics from `AGENTS.md` as criteria (AC-02.12). Commit it by itself.
+2. **Scenario and runner commit (the freeze commit).** Create `scenarios/<scenario_id>/scenario.yaml` from `templates/scenario-config.yaml` with `mode: 2`, an integer `rng_seed`, `freeze_tag` set to the version, and an `sha256` for every input CSV. Commit the scenario, the confirmatory runner (`src/<pkg>/workflows/` for Python, or `scripts/` for R), and any data that the scenario references. The `src/` tree must match what you intend to freeze.
+3. **Manifest.** Run `dss verify-freeze manifest` against the freeze commit. Its output is ignored by git until step 4.
 
    ```powershell
-   uv run skills/mechanistic-prereg-and-freeze/scripts/verify_freeze.py manifest `
-     --scenario scenarios/<scenario_id>.yaml `
-     --prereg preregistration/<id>.md `
+   dss verify-freeze manifest `
+     --scenario scenarios/<scenario_id>/scenario.yaml `
+     --prereg docs/investigations/<inv_id>/preregistration.md `
+     --model-doc model_doc.yaml `
      --lockfile uv.lock `
      --check-pii `
-     --out freezes/<version>.json
+     --out freezes/<inv_or_tag>.json
    ```
 
-   If a declared CSV `sha256` is wrong, the `[csv-sha256]` line prints the value found on disk. Correct the scenario, commit that change, and rerun from step 2. A wrong hash is not a reason to skip the check.
-4. **Manifest commit.** Commit `freezes/<version>.json`. This commit touches no `src/` path, so the audit still passes.
+   For R freezes where R is executed, pass `--lockfile renv.lock` (Standard 04 AC-04.15). If a declared CSV `sha256` is wrong, the `[csv-sha256]` line prints the value found on disk. Correct the scenario, commit that change, and rerun from step 2. A wrong hash is not a reason to skip the check.
+4. **Manifest commit.** Commit `freezes/<inv_or_tag>.json`. This commit touches no `src/` path, so the audit still passes.
 5. **Annotated tag.** Tag the freeze commit from step 2, not the manifest commit. The tag must match the manifest version (AC-04.9):
 
    ```powershell
@@ -56,16 +58,20 @@ Each step is committed before the next begins (AC-01.4).
 ## 3. Audit before every confirmatory run
 
 ```powershell
-uv run skills/mechanistic-prereg-and-freeze/scripts/verify_freeze.py audit --manifest freezes/<version>.json
+dss verify-freeze audit --manifest freezes/<inv_or_tag>.json
 ```
 
 Exit code 0 means every check passed. Exit code 1 means one or more `FAIL` lines were printed. Exit code 2 means a usage or environment error, such as no git on PATH or a malformed manifest. Stop on any non-zero exit.
 
-Run the confirmatory runner only after a passing audit. Use the project's runner (AC-04.11), not a copied script:
+Run the confirmatory runner only after a passing audit. Use the project's single parameterized runner (AC-04.11, Standard 08 AC-08.10), not a versioned copy:
 
 ```powershell
+# Python project (runner in src/<pkg>/workflows/)
 uv sync --locked
-uv run python scripts/run_confirmatory_suite.py --scenario scenarios/<scenario_id>.yaml
+uv run <pkg-cli> --scenario scenarios/<scenario_id>/scenario.yaml
+
+# R or polyglot R runner (runner in scripts/)
+Rscript <r-runner> --scenario scenarios/<scenario_id>/scenario.yaml
 ```
 
 Never use `uv run --no-sync` for confirmatory runs (AC-04.14). Save the audit output next to the run outputs. Run the audit again before citing the results.
@@ -83,7 +89,7 @@ Any change to a criterion, threshold, horizon, parameter, dataset, or code after
 
 ## 5. Verifier reference
 
-Script: `skills/mechanistic-prereg-and-freeze/scripts/verify_freeze.py`. It uses PEP 723 inline metadata, so `uv run` installs PyYAML automatically. It needs Python 3.9 or later and `git` on PATH. It makes no shell calls, so it runs the same way in Windows PowerShell and POSIX shells.
+CLI: `dss verify-freeze` (backed by the bundled `verify_freeze` module). It needs Python 3.9 or later and `git` on PATH. It makes no shell calls, so it runs the same way in Windows PowerShell 5.1 and POSIX shells. (The repository's own Python code still targets `>=3.12`; Standard 08 AC-08.15 and AC-08.16.)
 
 | Subcommand | Required | Optional | Behavior |
 | :--- | :--- | :--- | :--- |
@@ -111,7 +117,7 @@ Check tags in `FAIL` lines:
 
 ## 6. Known limits
 
-- The manifest is JSON, written to `freezes/<version>.json`. Standard 04 AC-04.1 shows a YAML example with more fields. This verifier records the subset above. It does not yet record `environment`, `siblings` (AC-04.16), `seeds.spawn_scheme`, or the Python version.
+- The manifest is JSON, written to `freezes/<inv_or_tag>.json`. Standard 04 AC-04.1 shows an illustrative YAML schema with more fields. This verifier records the subset above. It does not yet record `environment`, `siblings` (AC-04.16), `seeds.spawn_scheme`, or the Python version.
 - The audit does not hash runner scripts or other frozen paths outside `src/` (AC-04.1 item 1). Hash them separately, or extend the manifest, before relying on a freeze that depends on them.
 - `--check-pii` scans only the files it is given and the input file names. It is not a repository-wide scan. AC-04.25 requires a repository-wide scan of tracked files, which needs a separate gate.
 - The audit does not verify that the tag exists or matches the version. Check it with `git tag --list <version>`.

@@ -1,0 +1,26 @@
+---
+title: "<Model Name>: Project Browser"
+subtitle: "Version <X.Y.Z>"
+toc: true
+---
+
+This root index renders in place to `index.html` (`quarto render index.qmd --to html`). Rendered HTML stays untracked (Standard 08 AC-08.4).
+
+## Model & Governance
+
+- [Model definition & symbol registry](model_doc.yaml) (`model_doc.yaml`)
+- [TRACE model card](docs/model-card.md) (`docs/model-card.md`)
+- [Diagram & equation atlases](docs/atlases/) (`docs/atlases/`)
+- [Architecture decision records](docs/decisions/) (`docs/decisions/`)
+- [Cross-model interface contracts](docs/interfaces/) (`docs/interfaces/`)
+
+## Investigations, Scenarios & Provenance
+
+- [Investigations & preregistrations](docs/investigations/) (`docs/investigations/`)
+- [Scenarios & parameter provenance](scenarios/) (`scenarios/provenance/` and `scenarios/<scenario_id>/scenario.yaml`)
+- [Freeze manifests](freezes/) (`freezes/<inv_or_tag>.json`)
+
+## Manuscript & External Literature
+
+- [Manuscript sources](docs/manuscript/) (`docs/manuscript/`)
+- [External literature (extracted markdown)](references/markdown/) (`references/markdown/`)

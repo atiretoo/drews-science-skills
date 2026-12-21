@@ -2,7 +2,7 @@
 id: standard-03
 title: Parameter Provenance, Errata Audit & Calibration/Validation Ledger
 status: draft
-version: 0.1.0
+version: 0.2.0
 applies_to: [model-parameters, calibration-datasets, validation-datasets, citations, reference-data-files]
 related_adrs: [ADR-0005]
 ---
@@ -56,23 +56,23 @@ The `hpt-axis` prior-work survey (`references/markdown/`) caught four published 
 
 ### 3.5 One source of truth for symbols and parameters
 
-The `cholesterol` symbol registry (`src/config/model_symbols.csv`) is a 55-byte, header-only file, although the rule requiring it originated in commit `40a4f49`. `hpt-axis` (102 rows) and `t2d-ir` (144 rows) implemented it. Hand-copied parameter tables drifted (Standard 01 §3.5). Each parameter in a provenance file must therefore map to a registry key, and the verifier must check coverage in both directions.
+The `cholesterol` symbol registry (`src/config/model_symbols.csv`) is a 55-byte, header-only file, although the rule requiring it originated in commit `40a4f49`. `hpt-axis` (102 rows) and `t2d-ir` (144 rows) implemented it. Hand-copied parameter tables drifted (Standard 01 §3.5). Each parameter in `scenarios/provenance/parameters.yaml` must therefore map to a registry key in `model_doc.yaml` (Standard 05 §4.3), and the verifier (`dss check-symbols`) must check coverage in both directions.
 
 ## 4. Verification & Acceptance Criteria
 
 ### 4.1 Pre-implementation errata audit
 
-- **AC-03.1** Before the first implementation commit of a model, an errata audit MUST exist. For each parameter taken from a published source, it MUST compare (a) the table value, (b) the equation(s) that use the parameter, and (c) the published code, where code exists. It MUST record agreement or each discrepancy. The audit MUST live in a provenance directory (e.g., `provenance/errata-audit.md`), not in `references/`.
+- **AC-03.1** Before the first implementation commit of a model, an errata audit MUST exist. For each parameter taken from a published source, it MUST compare (a) the table value, (b) the equation(s) that use the parameter, and (c) the published code, where code exists. It MUST record agreement or each discrepancy. The audit MUST live in `scenarios/provenance/errata-audit.md` (Standard 08 §4.1), not in `references/`.
 - **AC-03.2** Each discrepancy MUST appear in the parameter's `errata_notes` field, with the adopted value, the reason, and the commit that records the resolution.
 - **AC-03.3** Agent-authored critiques, red-team reports, or model reviews MUST NOT be stored in `references/`. That directory holds external literature and retrieval records only. Such reviews belong in a reviews or red-team directory.
 
 ### 4.2 YAML provenance schema
 
-Each model has a provenance file (e.g., `provenance/parameters.yaml`). Every entry has these fields:
+Each model has one provenance file at `scenarios/provenance/parameters.yaml` (Standard 08 AC-08.6). Every entry has these fields:
 
 | Field | Type | Required | Notes |
 | :--- | :--- | :---: | :--- |
-| `symbol` | string | yes | Must match a key in the symbol registry |
+| `symbol` | string | yes | Must match a key in `model_doc.yaml` (Standard 05 §4.3) |
 | `value` | number | yes | Expressed in `units` |
 | `units` | string | yes | e.g., `d^-1`, `mg`, `mg/dL`; never blank |
 | `distribution` | object | yes | `family` (`fixed`, `lognormal`, `normal`, `uniform`, …) and either `cv` (dimensionless) or bounds in `units` |
@@ -133,12 +133,12 @@ parameters:
 
 ### 4.5 Calibration and validation dataset ledger
 
-- **AC-03.17** A dataset ledger (e.g., `provenance/datasets.yaml`) MUST list every dataset used by any model, with these fields:
+- **AC-03.17** A dataset ledger at `scenarios/provenance/datasets.yaml` MUST list every dataset used by any model, with these fields:
 
 ```yaml
 datasets:
   - dataset_id: ds-cal-01            # illustrative
-    path: data/processed/ds-cal-01.csv
+    path: data/derived/ds-cal-01.csv
     sha256: "<64 hex>"
     role: calibration                # calibration | validation | reserved
     status: available                # available | consumed | retired
