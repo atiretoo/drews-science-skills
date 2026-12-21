@@ -222,7 +222,7 @@ def frozen_tree_sha256(root: Path, frozen_paths: Sequence[str]) -> str:
     digest = hashlib.sha256()
     for rel in rels:
         target = root / rel
-        file_hash = sha256_file(target) if target.is_file() else "MISSING"
+        file_hash = sha256_file(target, lf_normalized=True) if target.is_file() else "MISSING"
         digest.update(f"{rel}\0{file_hash}\n".encode("utf-8"))
     return digest.hexdigest()
 
