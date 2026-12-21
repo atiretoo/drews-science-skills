@@ -316,3 +316,113 @@ def test_sha256_file_streams_lf_normalization_across_chunk_boundaries(tmp_path: 
     expected = module.sha256_file(lf)
     for chunk_size in (1, 2, 3, 64):
         assert module.sha256_file(crlf, lf_normalized=True, chunk_size=chunk_size) == expected
+
+
+def test_frozen_tree_sha256_is_recorded_and_audited(repo: Path, tmp_path: Path) -> None:
+    out = _manifest(repo, tmp_path)
+    manifest = _load(out)
+    assert manifest["code"]["frozen_paths"] == ["src"]
+    digest = manifest["code"]["frozen_tree_sha256"]
+    assert isinstance(digest, str) and len(digest) == 64
+
+    manifest["code"]["frozen_tree_sha256"] = "0" * 64
+    _save(out, manifest)
+    proc = _run(repo, "audit", "--manifest", str(out))
+    assert proc.returncode == 1
+    assert "[frozen-tree]" in proc.stdout
+
+
+def test_custom_frozen_paths_via_cli_and_globs(repo: Path, tmp_path: Path) -> None:
+    _write(repo / "src" / "pkg" / "workflows" / "run.py", "def run():\n    return 1\n")
+    _write(repo / "scripts" / "driver.R", "f <- function(x) x\n")
+    _write(repo / "scripts" / "notes.txt", "untracked-like note\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "add workflow and R script")
+
+    out = _manifest(
+        repo,
+        tmp_path,
+        "--frozen-path",
+        "src/pkg/workflows",
+        "--frozen-path",
+        "scripts/*.R",
+    )
+    manifest = _load(out)
+    assert manifest["code"]["frozen_paths"] == ["src/pkg/workflows", "scripts/*.R"]
+    assert _run(repo, "audit", "--manifest", str(out)).returncode == 0
+
+    # Unlisted scripts/notes.txt edits do not invalidate frozen_paths
+    _write(repo / "scripts" / "notes.txt", "edited note\n")
+    assert _run(repo, "audit", "--manifest", str(out)).returncode == 0
+
+    # Editing a glob-matched R script invalidates the freeze
+    _write(repo / "scripts" / "driver.R", "f <- function(x) x + 1\n")
+    proc = _run(repo, "audit", "--manifest", str(out))
+    assert proc.returncode == 1
+    assert "[src-dirty]" in proc.stdout
+    assert "[frozen-tree]" in proc.stdout
+
+
+def test_scenario_frozen_paths_without_src_dir(tmp_path: Path) -> None:
+    root = tmp_path / "r_repo"
+    root.mkdir()
+    _git(root, "init", "-q")
+    _git(root, "config", "user.email", "freeze-test@example.invalid")
+    _git(root, "config", "user.name", "freeze-test")
+    _git(root, "config", "core.autocrlf", "false")
+    _write(root / "R" / "model.R", "rhs <- function(t, x) x\n")
+    _write(root / "scripts" / "run.R", "source('R/model.R')\n")
+    _write(root / "data" / "processed" / "cal.csv", CSV_TEXT)
+
+    scenario_doc = {
+        "scenario_id": "r-only",
+        "model_version": "0.2.0",
+        "mode": 2,
+        "freeze_tag": "v0.2.0",
+        "rng_seed": 42,
+        "frozen_paths": ["R", "scripts/*.R"],
+        "inputs": [
+            {
+                "dataset_id": "ds_cal_01",
+                "path": "data/processed/cal.csv",
+                "sha256": _sha256(CSV_TEXT.encode("utf-8")),
+                "role": "calibration",
+            }
+        ],
+    }
+    _write(root / "scenarios" / "r-only" / "scenario.yaml", yaml.safe_dump(scenario_doc, sort_keys=False))
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "initial R freeze")
+
+    out = tmp_path / "r_manifest.json"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            "manifest",
+            "--repo",
+            str(root),
+            "--scenario",
+            "scenarios/r-only/scenario.yaml",
+            "--out",
+            str(out),
+        ],
+        cwd=str(tmp_path),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    manifest = _load(out)
+    assert manifest["code"]["frozen_paths"] == ["R", "scripts/*.R"]
+    assert manifest["code"]["src_tree_sha"] is None
+    assert manifest["scenario"]["path"] == "scenarios/r-only/scenario.yaml"
+
+    audit = subprocess.run(
+        [sys.executable, str(SCRIPT), "audit", "--repo", str(root), "--manifest", str(out)],
+        cwd=str(tmp_path),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert audit.returncode == 0, audit.stdout + audit.stderr
