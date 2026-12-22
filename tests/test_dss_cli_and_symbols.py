@@ -99,7 +99,14 @@ def test_cli_version_and_help():
 
     proc_help = _run_dss("--help")
     assert proc_help.returncode == 0
-    for cmd in ("verify-freeze", "extract-narrative", "check-symbols", "export-symbols", "check-domain-skills"):
+    for cmd in (
+        "verify-freeze",
+        "extract-narrative",
+        "check-symbols",
+        "export-symbols",
+        "check-domain-skills",
+        "extract-comments",
+    ):
         assert cmd in proc_help.stdout
 
     assert cli.main([]) == 2
@@ -107,7 +114,14 @@ def test_cli_version_and_help():
 
 
 def test_cli_forwards_subcommand_help():
-    for cmd in ("verify-freeze", "extract-narrative", "check-symbols", "export-symbols", "check-domain-skills"):
+    for cmd in (
+        "verify-freeze",
+        "extract-narrative",
+        "check-symbols",
+        "export-symbols",
+        "check-domain-skills",
+        "extract-comments",
+    ):
         proc = _run_dss(cmd, "--help")
         assert proc.returncode == 0, proc.stderr
 
@@ -286,10 +300,28 @@ def test_check_domain_skills_missing_and_promote_with_licenses(tmp_path: Path):
     assert "2/2 required skill(s) present" in proc_ok.stdout
 
 
-def test_check_domain_skills_default_list_requires_all_eight(tmp_path: Path):
+def test_check_domain_skills_default_list_requires_all_seven(tmp_path: Path):
     user_dir = tmp_path / "user-skills"
     _make_skill(user_dir, "tellurium")
     proc = _run_dss("check-domain-skills", "--user-skills-dir", str(user_dir))
     assert proc.returncode == 1
-    assert "1/8" not in proc.stdout  # reports 7/8 missing
-    assert "7/8 required skill(s) missing" in proc.stdout
+    assert "6/7 required skill(s) missing" in proc.stdout
+
+
+def test_check_domain_skills_reads_repo_manifest_and_install_hints(tmp_path: Path):
+    repo_root = Path(__file__).resolve().parents[1]
+    manifest = repo_root / "adapters" / "domain-skills-manifest.yaml"
+    user_dir = tmp_path / "user-skills"
+    _make_skill(user_dir, "tellurium")
+
+    proc = _run_dss(
+        "check-domain-skills",
+        "--user-skills-dir",
+        str(user_dir),
+        "--manifest",
+        str(manifest),
+    )
+    assert proc.returncode == 1
+    assert "bio-reporting-quarto-reports" not in proc.stdout
+    assert "6/7 required skill(s) missing" in proc.stdout
+    assert "MISSING quarto-authoring (install: npx skills add posit-dev/skills --skill quarto-authoring)" in proc.stdout

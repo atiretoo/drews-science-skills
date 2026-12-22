@@ -42,7 +42,7 @@ uv tool install -e .
 ## Built-in science plugins and domain skills
 
 - **Built-in science plugins** (chemistry, genomics, scientific literature, structural biology, science overview) are used as provided. The router refers to them by capability, not by file path.
-- **User-level domain skills** (`tellurium`, `pkpd-modeling`, `pkpd-translation`, `sympy`, `uncertainty-and-units`, `quarto-authoring`, `bio-reporting-quarto-reports`, `statistical-reviewer`) live in `~/.gemini/config/skills` (on Windows, `%USERPROFILE%\.gemini\config\skills`), separate from the plugin folder. Do not copy them into project repositories.
+- **User-level domain skills** (`tellurium`, `pkpd-modeling`, `pkpd-translation`, `sympy`, `uncertainty-and-units`, `quarto-authoring`, `statistical-reviewer`) live in `~/.gemini/config/skills` (on Windows, `%USERPROFILE%\.gemini\config\skills`), separate from the plugin folder. Do not copy them into project repositories.
 
 Before retiring a legacy project's `.agents/` folder, check user-level domain-skill coverage and promote any missing `promote_to_user_level` skills (and their matching `.licenses` entries) listed in `adapters/domain-skills-manifest.yaml`:
 

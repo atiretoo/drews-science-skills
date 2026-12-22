@@ -5,7 +5,14 @@ from __future__ import annotations
 import sys
 from typing import Callable, Dict, Optional, Sequence
 
-from drews_science_skills import __version__, domain_skills, extract_model_narrative, symbols, verify_freeze
+from drews_science_skills import (
+    __version__,
+    domain_skills,
+    extract_comments,
+    extract_model_narrative,
+    symbols,
+    verify_freeze,
+)
 
 SubcommandHandler = Callable[[Optional[Sequence[str]], Optional[str]], int]
 
@@ -15,6 +22,7 @@ SUBCOMMANDS: Dict[str, SubcommandHandler] = {
     "check-symbols": symbols.main_check,
     "export-symbols": symbols.main_export,
     "check-domain-skills": domain_skills.main,
+    "extract-comments": extract_comments.main,
 }
 
 
@@ -27,7 +35,8 @@ def _help_text() -> str:
         "  extract-narrative    Extract boundary-function narratives (Standard 05)\n"
         "  check-symbols        Validate model_doc.yaml and check src/ state coverage\n"
         "  export-symbols       Generate or verify model_symbols.csv from model_doc.yaml\n"
-        "  check-domain-skills  Verify or promote user-level domain skills\n\n"
+        "  check-domain-skills  Verify or promote user-level domain skills\n"
+        "  extract-comments     Extract comments/annotations from DOCX, PPTX, and PDF\n\n"
         "options:\n"
         "  -h, --help           Show this help message and exit\n"
         "  --version            Show program version and exit\n"

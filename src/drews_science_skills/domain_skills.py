@@ -9,7 +9,7 @@ import argparse
 import shutil
 import sys
 from pathlib import Path
-from typing import Any, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import yaml
 
@@ -20,7 +20,6 @@ DEFAULT_DOMAIN_SKILLS: Tuple[str, ...] = (
     "sympy",
     "uncertainty-and-units",
     "quarto-authoring",
-    "bio-reporting-quarto-reports",
     "statistical-reviewer",
 )
 
@@ -45,7 +44,7 @@ def load_required_skills(manifest: Optional[Path]) -> List[str]:
 
     raw: Any = data
     if isinstance(data, dict):
-        for key in ("domain_skills", "required_skills", "skills"):
+        for key in ("promote_to_user_level", "domain_skills", "required_skills", "skills"):
             if key in data:
                 raw = data[key]
                 break
@@ -61,6 +60,25 @@ def load_required_skills(manifest: Optional[Path]) -> List[str]:
         else:
             raise DomainSkillError(f"{manifest.name} contains invalid skill entry: {item!r}")
     return list(dict.fromkeys(out))
+
+
+def load_upstream_sources(manifest: Optional[Path]) -> Dict[str, Dict[str, str]]:
+    if manifest is None or not manifest.is_file():
+        return {}
+    try:
+        data = yaml.safe_load(manifest.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        raise DomainSkillError(f"{manifest.name} is not valid YAML") from exc
+    if not isinstance(data, dict):
+        return {}
+    raw = data.get("upstream_sources")
+    if not isinstance(raw, dict):
+        return {}
+    out: Dict[str, Dict[str, str]] = {}
+    for name, info in raw.items():
+        if isinstance(name, str) and isinstance(info, dict):
+            out[name] = {str(k): str(v) for k, v in info.items() if v is not None}
+    return out
 
 
 def _skill_installed(skills_dir: Path, name: str) -> bool:
@@ -98,6 +116,7 @@ def _copy_entry(src: Path, dst: Path) -> None:
 
 def cmd_check_domain_skills(args: argparse.Namespace) -> int:
     required = load_required_skills(args.manifest)
+    upstream_sources = load_upstream_sources(args.manifest)
     user_skills_dir = (args.user_skills_dir or default_user_skills_dir()).resolve()
     project_root = (args.from_project or Path.cwd()).resolve()
 
@@ -109,7 +128,9 @@ def cmd_check_domain_skills(args: argparse.Namespace) -> int:
             print(f"OK      {name}")
         else:
             missing.append(name)
-            print(f"MISSING {name}")
+            install_cmd = upstream_sources.get(name, {}).get("install", "").strip()
+            hint = f" (install: {install_cmd})" if install_cmd else ""
+            print(f"MISSING {name}{hint}")
 
     if not missing:
         print(f"PASS check-domain-skills: {len(present)}/{len(required)} required skill(s) present")

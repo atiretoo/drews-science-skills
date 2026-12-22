@@ -32,8 +32,12 @@ promote_to_user_level:
   - sympy
   - uncertainty-and-units
   - quarto-authoring
-  - bio-reporting-quarto-reports
   - statistical-reviewer
+
+pruned:
+  # Pruned because it instructs committing _freeze/ (conflicting with Standards 05/08)
+  # and lacks a license header in the vendored copy; use quarto-authoring instead.
+  - bio-reporting-quarto-reports
 
 optional_specialty:
   # Not used by the current projects. Install by hand only when a project needs them.
@@ -45,3 +49,40 @@ undecided:
   # In the legacy inventory (research/01 section 4) but not assigned by ADR-0007.
   # Decide in a follow-up ADR before this skill is retired or promoted.
   - setting-up-reproducible-analysis
+
+upstream_sources:
+  tellurium:
+    author: "K-Dense Inc."
+    license: "MIT"
+    repo: "https://github.com/K-Dense-AI/claude-scientific-skills"
+    install: "npx skills add K-Dense-AI/claude-scientific-skills --skill tellurium"
+  pkpd-modeling:
+    author: "K-Dense Inc."
+    license: "MIT"
+    repo: "https://github.com/K-Dense-AI/claude-scientific-skills"
+    install: "npx skills add K-Dense-AI/claude-scientific-skills --skill pkpd-modeling"
+  pkpd-translation:
+    author: "K-Dense Inc."
+    license: "MIT"
+    repo: "https://github.com/K-Dense-AI/claude-scientific-skills"
+    install: "npx skills add K-Dense-AI/claude-scientific-skills --skill pkpd-translation"
+  sympy:
+    author: "K-Dense Inc."
+    license: "BSD-3-Clause (SymPy LICENSE)"
+    repo: "https://github.com/K-Dense-AI/claude-scientific-skills"
+    install: "npx skills add K-Dense-AI/claude-scientific-skills --skill sympy"
+  uncertainty-and-units:
+    author: "K-Dense Inc."
+    license: "MIT"
+    repo: "https://github.com/K-Dense-AI/claude-scientific-skills"
+    install: "npx skills add K-Dense-AI/claude-scientific-skills --skill uncertainty-and-units"
+  quarto-authoring:
+    author: "Mickaël Canouil (@mcanouil)"
+    license: "MIT"
+    repo: "https://github.com/posit-dev/skills"
+    install: "npx skills add posit-dev/skills --skill quarto-authoring"
+  statistical-reviewer:
+    author: "R Consortium (pharma-skills)"
+    license: "see upstream repo"
+    repo: "https://github.com/RConsortium/pharma-skills"
+    install: "npx skills add RConsortium/pharma-skills --skill statistical-reviewer"

@@ -50,7 +50,7 @@ Question and Context of Use -> prior work and errata audit -> plan -> preregiste
 | Manuscripts, prose numbers, citations | `standards/07-academic-writing-and-manuscripts.md` |
 | Science repo layout (`index.qmd`, `docs/decisions/`, `scenarios/`), migration | `standards/08-repository-structure-and-migration.md` |
 | Why a choice was made | `decisions/` (MADR records: `0000` template, `0001`–`0007` Accepted) |
-| Step-by-step runbooks & `dss` CLI (`verify-freeze`, `extract-narrative`, `check-symbols`, `export-symbols`, `check-domain-skills`) | `skills/<name>/SKILL.md` |
+| Step-by-step runbooks & `dss` CLI (`verify-freeze`, `extract-narrative`, `check-symbols`, `export-symbols`, `check-domain-skills`, `extract-comments`) | `skills/<name>/SKILL.md` |
 | Starter files: project `AGENTS.md`, `index.qmd`, `_quarto.yml`, `.gitignore`, YAML, prereg, card, atlas, contract, checklist | `templates/` |
 | Domain tools: tellurium, pkpd-modeling, sympy, uncertainty-and-units | Not in this repo. Load on demand from a user-level skill set; see `adapters/`. |
 | Background evidence & ODD-vs-Model-Card research | `research/01-project-lessons-synthesis.md`, `research/02-external-standards-and-gap-analysis.md`, `research/03-human-vs-machine-model-documentation.md` |

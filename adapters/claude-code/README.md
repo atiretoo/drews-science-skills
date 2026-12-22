@@ -48,7 +48,7 @@ Project `AGENTS.md` files should stay to roughly 40–60 lines of project-specif
 
 ## 4. Domain skills preflight and promotion
 
-Keep domain and reporting skills (`tellurium`, `pkpd-modeling`, `pkpd-translation`, `sympy`, `uncertainty-and-units`, `quarto-authoring`, `bio-reporting-quarto-reports`, `statistical-reviewer`) in `~/.claude/skills/`, not in each project. Claude Code loads a skill when its description matches the task.
+Keep domain and reporting skills (`tellurium`, `pkpd-modeling`, `pkpd-translation`, `sympy`, `uncertainty-and-units`, `quarto-authoring`, `statistical-reviewer`) in `~/.claude/skills/`, not in each project. Claude Code loads a skill when its description matches the task.
 
 Before retiring a legacy project's `.agents/` folder, check user-level coverage against `adapters/domain-skills-manifest.yaml` and promote any missing `promote_to_user_level` skills (with matching `.licenses` entries):
 
